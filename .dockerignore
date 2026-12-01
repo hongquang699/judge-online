@@ -1,0 +1,10 @@
+node_modules
+.env
+.next
+judge.db
+data
+work
+worker
+problems
+tests
+may-cham-phu

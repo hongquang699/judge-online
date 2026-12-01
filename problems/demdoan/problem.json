@@ -1,0 +1,37 @@
+{
+  "title": "Đếm đoạn",
+  "timeLimit": 1000,
+  "memoryLimit": 256,
+  "points": 100,
+  "weights": {},
+  "subtasks": [
+    {
+      "points": 30,
+      "tests": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ]
+    },
+    {
+      "points": 30,
+      "tests": [
+        "5",
+        "6",
+        "7"
+      ]
+    },
+    {
+      "points": 40,
+      "tests": [
+        "8",
+        "9",
+        "10",
+        "11"
+      ]
+    }
+  ],
+  "nextTest": 12,
+  "statement": "Cho dãy N số nguyên A1, A2, ..., AN và hai số L, R. Đếm số đoạn con liên tiếp khác rỗng có tổng nằm trong đoạn [L, R].\n\nInput\n- Dòng 1: N, L, R (1 ≤ N ≤ 200000; -10^15 ≤ L ≤ R ≤ 10^15).\n- Dòng 2: N số nguyên Ai (|Ai| ≤ 10^9).\n\nOutput: một số nguyên là số đoạn con thỏa mãn.\n\nNhóm test\n- Nhóm 1 (30 điểm): N ≤ 1000.\n- Nhóm 2 (30 điểm): mọi Ai ≥ 0.\n- Nhóm 3 (40 điểm): không có ràng buộc thêm.\n\nVí dụ\nInput:\n3 -2 2\n-2 5 -1\nOutput:\n3"
+}

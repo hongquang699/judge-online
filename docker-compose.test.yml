@@ -1,0 +1,14 @@
+# Test tích hợp worker (npm run test:docker). Luôn dùng project riêng để không đụng data/ và hàng đợi thật:
+#   docker compose -p judgetest -f docker-compose.yml -f docker-compose.test.yml up -d --build redis worker
+services:
+  redis:
+    ports: ["127.0.0.1:6390:6379"]
+  worker:
+    environment:
+      SLOTS: ${TEST_SLOTS:-4}
+    volumes: !override
+      - ./tests/docker/problems:/problems:ro
+  web:                                  # không gắn data/: DB nằm trong container, mất khi xóa
+    ports: !override ["127.0.0.1:3001:3000"]
+    volumes: !override
+      - ./tests/docker/problems:/app/problems:ro

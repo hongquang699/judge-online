@@ -1,0 +1,37 @@
+{
+  "title": "Phân công",
+  "timeLimit": 1000,
+  "memoryLimit": 256,
+  "points": 100,
+  "weights": {},
+  "subtasks": [
+    {
+      "points": 20,
+      "tests": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ]
+    },
+    {
+      "points": 30,
+      "tests": [
+        "5",
+        "6",
+        "7"
+      ]
+    },
+    {
+      "points": 50,
+      "tests": [
+        "8",
+        "9",
+        "10",
+        "11"
+      ]
+    }
+  ],
+  "nextTest": 12,
+  "statement": "Có N thợ và N việc. Thợ i làm việc j mất chi phí Cij. Giao mỗi thợ đúng một việc, mỗi việc cho đúng một thợ, sao cho tổng chi phí nhỏ nhất.\n\nInput\n- Dòng 1: N (1 ≤ N ≤ 300).\n- N dòng tiếp: dòng i gồm N số Ci1, ..., CiN (1 ≤ Cij ≤ 10^9).\n\nOutput: tổng chi phí nhỏ nhất.\n\nNhóm test\n- Nhóm 1 (20 điểm): N ≤ 8.\n- Nhóm 2 (30 điểm): N ≤ 16.\n- Nhóm 3 (50 điểm): không có ràng buộc thêm.\n\nVí dụ\nInput:\n2\n1 2\n3 9\nOutput:\n5"
+}

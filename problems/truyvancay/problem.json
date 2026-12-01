@@ -1,0 +1,37 @@
+{
+  "title": "Truy vấn trên cây",
+  "timeLimit": 1500,
+  "memoryLimit": 256,
+  "points": 100,
+  "weights": {},
+  "subtasks": [
+    {
+      "points": 25,
+      "tests": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ]
+    },
+    {
+      "points": 25,
+      "tests": [
+        "5",
+        "6",
+        "7"
+      ]
+    },
+    {
+      "points": 50,
+      "tests": [
+        "8",
+        "9",
+        "10",
+        "11"
+      ]
+    }
+  ],
+  "nextTest": 12,
+  "statement": "Cho cây N đỉnh, đỉnh i có giá trị Wi. Thực hiện Q thao tác:\n- 1 u x: đổi giá trị đỉnh u thành x.\n- 2 u v: in giá trị lớn nhất trên đường đi từ u đến v (kể cả u và v).\n\nInput\n- Dòng 1: N, Q (1 ≤ N, Q ≤ 100000).\n- Dòng 2: N số Wi (1 ≤ Wi ≤ 10^9).\n- N-1 dòng tiếp: mỗi dòng một cạnh u v.\n- Q dòng tiếp: mỗi dòng một thao tác (1 ≤ x ≤ 10^9).\n\nOutput: với mỗi thao tác loại 2, in kết quả trên một dòng.\n\nNhóm test\n- Nhóm 1 (25 điểm): N, Q ≤ 1000.\n- Nhóm 2 (25 điểm): cây là đường thẳng 1-2-...-N (các cạnh cho theo thứ tự bất kỳ).\n- Nhóm 3 (50 điểm): không có ràng buộc thêm.\n\nVí dụ\nInput:\n3 3\n5 1 4\n1 2\n2 3\n2 2 3\n1 2 9\n2 1 3\nOutput:\n4\n9"
+}

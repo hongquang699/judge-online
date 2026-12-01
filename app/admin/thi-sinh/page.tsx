@@ -1,0 +1,51 @@
+import type { Metadata } from 'next';
+import { ConfirmButton } from '@/components/ConfirmButton';
+import { ResetPassword, RosterForm } from '@/components/Roster';
+import { adminGate } from '@/components/admin';
+import { registrationOpen } from '@/lib/auth';
+import { db } from '@/lib/db';
+import { fmtScore } from '@/lib/format';
+import { leaderboard } from '@/lib/leaderboard';
+import { deleteUserAction, setRegistrationAction } from '../../actions';
+
+export const metadata: Metadata = { title: 'Thí sinh' };
+
+export default async function UsersPage() {
+  const denied = await adminGate();
+  if (denied) return denied;
+  const users = db.prepare('SELECT id, username, name FROM users WHERE is_admin = 0 ORDER BY username').all() as { id: number; username: string; name: string }[];
+  const board = new Map(leaderboard().rows.map(r => [r.username, r]));
+  const open = registrationOpen();
+  return (
+    <>
+      <h1>Thí sinh</h1>
+      <form action={setRegistrationAction}>
+        <input type="hidden" name="open" value={open ? '0' : '1'} />
+        <p>Tự đăng ký: <strong>{open ? 'đang bật' : 'đang tắt'}</strong></p>
+        <button>{open ? 'Tắt tự đăng ký' : 'Bật tự đăng ký'}</button>
+      </form>
+      <h2>Nhập danh sách</h2>
+      <RosterForm />
+      <h2>Danh sách ({users.length})</h2>
+      {users.length ? (
+        <table>
+          <thead><tr><th>Họ tên</th><th>Tên đăng nhập</th><th>Lần nộp</th><th>Tổng điểm</th><th></th><th></th></tr></thead>
+          <tbody>
+            {users.map(u => (
+              <tr key={u.id}>
+                <td>{u.name}</td><td>{u.username}</td><td>{board.get(u.username)?.attempts ?? 0}</td><td>{fmtScore(board.get(u.username)?.total ?? 0)}</td>
+                <td><ResetPassword id={u.id} name={u.name} /></td>
+                <td>
+                  <form action={deleteUserAction}>
+                    <input type="hidden" name="id" value={u.id} />
+                    <ConfirmButton className="link danger" message={`Xóa ${u.name} (${u.username}) và mọi bài đã nộp? Không khôi phục được.`}>Xóa</ConfirmButton>
+                  </form>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ) : <p className="muted">Chưa có thí sinh.</p>}
+    </>
+  );
+}

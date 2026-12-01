@@ -1,0 +1,45 @@
+# Bật máy chấm phụ: Redis có mật khẩu và mở ra LAN. may-phu.ps1 thêm file này vào COMPOSE_FILE trong .env.
+services:
+  redis:
+    # Tài khoản may-phu chỉ làm được việc của worker: lấy bài, trả kết quả, đọc gói đề, báo mình còn sống.
+    command:
+      - redis-server
+      - --appendonly
+      - "yes"
+      - --appendfsync
+      - always
+      - --requirepass
+      - ${REDIS_PASSWORD:?chạy may-phu.ps1}
+      - --user
+      - may-phu
+      - "on"
+      - ">${MAY_PHU_PASSWORD:?chạy may-phu.ps1}"
+      - resetkeys
+      - resetchannels
+      - "~judge:jobs"
+      - "%R~judge:problem:*"
+      - "%R~judge:version"
+      - "-@all"
+      - +hello
+      - +auth
+      - +ping
+      - +client|setinfo
+      - +multi
+      - +exec
+      - +get
+      - +xgroup|create
+      - +xautoclaim
+      - +xreadgroup
+      - +xpending
+      - +xclaim
+      - +xack
+      - +xdel
+      - (+set ~judge:worker:*)
+      - (+xadd ~judge:results:v2)
+    ports: ["${LAN_BIND:-0.0.0.0}:6379:6379"]
+  web:
+    environment:
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
+  worker:
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD}

@@ -1,0 +1,15 @@
+node_modules/
+.next/
+.env
+data/
+work/
+judge.db
+*.db
+tai-khoan-thu.txt
+loi-giai-mau/
+may-cham-phu/
+*.tar
+tsconfig.tsbuildinfo
+next-env.d.ts
+.vscode/
+.claude/

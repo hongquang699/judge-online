@@ -1,0 +1,5 @@
+{
+  "title": "A + B",
+  "timeLimit": 1000,
+  "statement": "Cho hai số nguyên A và B (|A|, |B| ≤ 10^18). Hãy in ra A + B.\n\nInput: một dòng chứa A và B.\nOutput: một số nguyên là A + B.\n\nVí dụ\nInput:\n3 5\nOutput:\n8"
+}

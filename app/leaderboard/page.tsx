@@ -1,0 +1,41 @@
+import type { Metadata } from 'next';
+import { LiveRefresh } from '@/components/LiveRefresh';
+import { fmtScore, fmtTime } from '@/lib/format';
+import { leaderboard } from '@/lib/leaderboard';
+import { requireUser } from '@/lib/session';
+
+export const metadata: Metadata = { title: 'Bảng xếp hạng' };
+
+export default async function LeaderboardPage() {
+  const user = await requireUser();
+  const { problems, rows } = leaderboard();
+  return (
+    <>
+      <LiveRefresh seconds={5} />
+      <h1>Bảng xếp hạng</h1>
+      {rows.length ? (
+        <div className="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Hạng</th><th>Họ tên</th>
+                {problems.map(p => <th key={p.id}>{p.title} ({fmtScore(p.points)})</th>)}
+                <th>Tổng</th><th>Đạt lúc</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r, i) => (
+                <tr key={r.username} className={user?.username === r.username ? 'me-row' : undefined}>
+                  <td>{i + 1}</td><td>{r.name} <span className="muted">{r.username}</span></td>
+                  {problems.map(p => <td key={p.id}>{p.id in r.scores ? fmtScore(r.scores[p.id]) : '—'}</td>)}
+                  <td><strong>{fmtScore(r.total)}</strong></td>
+                  <td>{r.last ? fmtTime(r.last) : '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : <p className="muted">Chưa có thí sinh.</p>}
+    </>
+  );
+}

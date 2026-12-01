@@ -1,0 +1,17 @@
+# Bench: worker (Rust) + Redis riêng, không dùng chung với docker-compose.yml. Chạy: docker compose -f tests/bench/compose.yml up --build
+name: judgebench
+
+services:
+  redis:
+    image: redis:7-alpine
+    command: redis-server --appendonly yes --appendfsync always   # hàng đợi còn nguyên khi Redis dừng đột ngột
+    ports: ["127.0.0.1:6391:6379"]
+
+  bench:
+    build: .
+    privileged: true                    # sandbox cần quyền tạo namespace, mount và cgroup
+    cgroup: private
+    environment:
+      REDIS_ADDR: redis:6379
+      WORKERS: "1"
+    depends_on: [redis]

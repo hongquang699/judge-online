@@ -1,0 +1,37 @@
+{
+  "title": "Xâu con lặp",
+  "timeLimit": 1000,
+  "memoryLimit": 256,
+  "points": 100,
+  "weights": {},
+  "subtasks": [
+    {
+      "points": 20,
+      "tests": [
+        "1",
+        "2",
+        "3",
+        "4"
+      ]
+    },
+    {
+      "points": 30,
+      "tests": [
+        "5",
+        "6",
+        "7"
+      ]
+    },
+    {
+      "points": 50,
+      "tests": [
+        "8",
+        "9",
+        "10",
+        "11"
+      ]
+    }
+  ],
+  "nextTest": 12,
+  "statement": "Cho xâu S gồm các chữ cái thường và số nguyên K. Đếm số xâu con liên tiếp khác nhau, khác rỗng, xuất hiện ít nhất K lần trong S. Các lần xuất hiện được phép chồng lên nhau.\n\nInput\n- Dòng 1: xâu S (1 ≤ |S| ≤ 200000).\n- Dòng 2: số K (1 ≤ K ≤ |S|).\n\nOutput: số xâu con thỏa mãn.\n\nNhóm test\n- Nhóm 1 (20 điểm): |S| ≤ 100.\n- Nhóm 2 (30 điểm): |S| ≤ 1000.\n- Nhóm 3 (50 điểm): không có ràng buộc thêm.\n\nVí dụ\nInput:\nababa\n2\nOutput:\n5\n\nGiải thích: a, b, ab, ba, aba."
+}
