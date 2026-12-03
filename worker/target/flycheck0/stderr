@@ -1,6 +1,0 @@
-    Checking judge-worker v0.1.0 (C:\Users\admin\Judge Online\worker)
-error: could not compile `judge-worker` (bin "judge-worker") due to 4 previous errors
-warning: build failed, waiting for other jobs to finish...
-error: could not compile `judge-worker` (bin "judge-worker" test) due to 4 previous errors
-error: could not compile `judge-worker` (bin "sandbox") due to 173 previous errors
-error: could not compile `judge-worker` (bin "sandbox" test) due to 194 previous errors
