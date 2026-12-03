@@ -6,7 +6,7 @@ import { cookies } from 'next/headers';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import * as auth from '@/lib/auth';
-import { db, type Submission } from '@/lib/db';
+import { clearSubmissions, db, type Submission } from '@/lib/db';
 import { dispatch } from '@/lib/judge';
 import { LANGS, langOfFile } from '@/lib/judge/languages';
 import { PROBLEM_ID, addTest, deleteProblem, deleteTest, listProblems, loadProblem, problemExists, saveProblem, validateProblem } from '@/lib/problems';
@@ -168,6 +168,12 @@ export async function rejudgeAction(form: FormData) {
   if (!loadProblem(id)) redirect('/admin/problems');
   for (const s of resetForRejudge(id)) await dispatch(s);
   redirect('/admin');
+}
+
+export async function resetContestAction() {
+  await requireAdmin();
+  const n = clearSubmissions();
+  redirect(`/admin?${new URLSearchParams({ ok: `đã xóa ${n} bài nộp, điểm và bảng xếp hạng về 0` })}`);
 }
 
 export async function deleteAttachmentAction(form: FormData) {

@@ -11,7 +11,7 @@ process.env.ATTACHMENTS_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'judge-att-'
 process.env.DB_FILE = path.join(os.tmpdir(), `judge-test-${Date.now()}.db`);
 const { judge, sameOutput } = await import('../lib/judge/local.ts');
 const { ensureAdmin, register, login, loginLocked, SESSION_MAX_AGE_MS, userByToken } = await import('../lib/auth.ts');
-const { db } = await import('../lib/db.ts');
+const { db, clearSubmissions } = await import('../lib/db.ts');
 const { leaderboard } = await import('../lib/leaderboard.ts');
 const { saveProblem, addTest, deleteTest, deleteProblem, importTests, listProblems, validateProblem, loadProblem } = await import('../lib/problems.ts');
 const { PROBLEMS_DIR } = await import('../lib/config.ts');
@@ -440,4 +440,20 @@ test('đăng nhập: khóa tạm sau 8 lần sai, phiên quá 30 ngày hết h�
   db.prepare('INSERT INTO sessions VALUES (?, ?, ?)').run(fresh, uid, Date.now());
   assert.equal(userByToken(old), null, 'phiên quá 30 ngày phải hết hạn');
   assert.equal(userByToken(fresh)?.username, 'bob');
+});
+
+test('reset kỳ thi: xóa bài nộp, giữ đề và tài khoản, kết quả muộn không ghi vào bài mới', () => {
+  const users = (db.prepare('SELECT COUNT(*) AS n FROM users').get() as { n: number }).n;
+  const problems = listProblems().length;
+  db.prepare("INSERT INTO submissions (user_id, problem, lang, code, created, run) VALUES (2, 'aplusb', 'cpp', '', 0, 7)").run();
+  assert.ok(clearSubmissions() > 0);
+  assert.equal((db.prepare('SELECT COUNT(*) AS n FROM submissions').get() as { n: number }).n, 0);
+  assert.ok(leaderboard().rows.every(r => r.total === 0 && r.attempts === 0));
+  assert.equal((db.prepare('SELECT COUNT(*) AS n FROM users').get() as { n: number }).n, users);
+  assert.equal(listProblems().length, problems);
+  // id được dùng lại sau khi xóa hết; run khác nên kết quả muộn của bài cũ bị bỏ qua
+  const id = Number(db.prepare("INSERT INTO submissions (user_id, problem, lang, code, created, run) VALUES (2, 'aplusb', 'cpp', '', 0, 8)").run().lastInsertRowid);
+  assert.equal(id, 1);
+  applyResult({ id, run: 7, verdict: 'Đúng' });
+  assert.equal((db.prepare('SELECT verdict FROM submissions WHERE id = ?').get(id) as { verdict: string }).verdict, 'Đang chờ');
 });

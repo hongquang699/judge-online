@@ -55,5 +55,9 @@ export const db = { prepare: (sql: string) => (g.__judgeDb ??= open()).prepare(s
 /** Cột cho bảng bài nộp; không lấy code và chi tiết vì trang tự cập nhật liên tục. */
 export const ROW = 's.id, s.user_id, s.problem, s.lang, s.verdict, s.time_ms, s.memory_kb, s.created, s.score, s.tests, u.username, u.name';
 
+/** Xóa mọi bài nộp: điểm và bảng xếp hạng tính từ bài nộp nên về 0; đề, tài liệu, tài khoản giữ nguyên.
+ * Kết quả chấm muộn của bài cũ không ghi nhầm vào bài mới vì mỗi bài có `run` ngẫu nhiên. Trả về số bài đã xóa. */
+export const clearSubmissions = () => Number(db.prepare('DELETE FROM submissions').run().changes);
+
 export const getSubmission = (id: number) =>
   db.prepare('SELECT s.*, u.username, u.name FROM submissions s JOIN users u ON u.id = s.user_id WHERE s.id = ?').get(id) as Submission | undefined;

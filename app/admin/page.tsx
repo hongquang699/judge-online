@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { ConfirmButton } from '@/components/ConfirmButton';
 import { LiveRefresh } from '@/components/LiveRefresh';
+import { resetContestAction } from '../actions';
 import { adminGate } from '@/components/admin';
 import { SubmissionsTable } from '@/components/ui';
 import { ROW, db, type Submission } from '@/lib/db';
@@ -11,7 +13,7 @@ import { listProblems } from '@/lib/problems';
 
 export const metadata: Metadata = { title: 'Máy chủ' };
 
-export default async function HostPage() {
+export default async function HostPage({ searchParams }: PageProps<'/admin'>) {
   const denied = await adminGate();
   if (denied) return denied;
   const list = (where: string, order: string) => db.prepare(
@@ -22,10 +24,12 @@ export default async function HostPage() {
   const titles = Object.fromEntries(listProblems().map(p => [p.id, p.title]));
   const { rows } = leaderboard();
   const all = await machines(), main = all.find(m => !m.helper);
+  const { ok } = await searchParams;
   return (
     <>
       <LiveRefresh />
       <h1>Máy chủ</h1>
+      {typeof ok === 'string' ? <p className="v ok" role="status">Xong: {ok}.</p> : null}
       {process.env.LAN_URL ? <p className="lan">Máy con mở: <strong>{process.env.LAN_URL}</strong></p> : null}
       <p>Đang chấm <strong>{count('Đang chấm')}</strong> · Đang chờ <strong>{count('Đang chờ')}</strong> · Thí sinh <strong>{rows.length}</strong></p>
       <h2>Máy chấm</h2>
@@ -62,6 +66,11 @@ export default async function HostPage() {
       <p><Link href="/leaderboard">Xem điểm từng bài</Link> · <a href="/admin/diem">Tải bảng điểm (Excel)</a></p>
       <h2>Đã chấm gần đây</h2>
       <SubmissionsTable rows={done} titles={titles} />
+      <h2>Reset kỳ thi</h2>
+      <form action={resetContestAction} className="card form">
+        <p className="muted">Xóa toàn bộ bài nộp: điểm và bảng xếp hạng về 0. Đề, tài liệu và tài khoản thí sinh giữ nguyên. Nên tải bảng điểm (Excel) trước.</p>
+        <ConfirmButton className="danger" message="Xóa TOÀN BỘ bài nộp và điểm? Không khôi phục được.">Xóa toàn bộ bài nộp và điểm</ConfirmButton>
+      </form>
     </>
   );
 }

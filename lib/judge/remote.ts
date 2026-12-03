@@ -128,7 +128,7 @@ export async function connect(url: string): Promise<{ dispatch: (s: Submission) 
   };
   const reading = read();
 
-  console.log('Chấm qua worker:', url);
+  console.log('Chấm qua worker:', url.replace(/:[^:@/]*@/, ':***@')); // không in mật khẩu Redis ra log
   const machines = async (): Promise<Machine[]> => {
     if (!pub.isReady) return []; // Redis mất: lệnh sẽ nằm chờ và treo trang
     const version = await pub.get('judge:version'), keys: string[] = [];
