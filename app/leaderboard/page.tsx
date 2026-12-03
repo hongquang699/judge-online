@@ -8,7 +8,8 @@ export const metadata: Metadata = { title: 'Bảng xếp hạng' };
 
 export default async function LeaderboardPage() {
   const user = await requireUser();
-  const { problems, rows } = leaderboard();
+  const { problems, rows: all } = leaderboard();
+  const rows = all.filter(r => r.total > 0); // chưa có điểm thì không hiện; trang quản trị và file Excel vẫn đủ mọi thí sinh
   return (
     <>
       <LiveRefresh seconds={5} />
@@ -35,7 +36,7 @@ export default async function LeaderboardPage() {
             </tbody>
           </table>
         </div>
-      ) : <p className="muted">Chưa có thí sinh.</p>}
+      ) : <p className="muted">Chưa có thí sinh nào có điểm.</p>}
     </>
   );
 }
