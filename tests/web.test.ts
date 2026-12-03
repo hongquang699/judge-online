@@ -10,7 +10,7 @@ import zlib from 'node:zlib';
 process.env.ATTACHMENTS_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'judge-att-'));
 process.env.DB_FILE = path.join(os.tmpdir(), `judge-test-${Date.now()}.db`);
 const { judge, sameOutput } = await import('../lib/judge/local.ts');
-const { ensureAdmin, register, login, userByToken } = await import('../lib/auth.ts');
+const { ensureAdmin, register, login, loginLocked, SESSION_MAX_AGE_MS, userByToken } = await import('../lib/auth.ts');
 const { db } = await import('../lib/db.ts');
 const { leaderboard } = await import('../lib/leaderboard.ts');
 const { saveProblem, addTest, deleteTest, deleteProblem, importTests, listProblems, validateProblem, loadProblem } = await import('../lib/problems.ts');
@@ -75,6 +75,7 @@ test('tài khoản: đăng ký, admin đầu tiên, đăng nhập, phiên', () =
   assert.equal(userByToken('khong-hop-le'), null);
   assert.equal((db.prepare('SELECT is_admin FROM users WHERE username = ?').get('bob') as { is_admin: number }).is_admin, 0);
 });
+
 
 test('bảng xếp hạng', () => {
   assert.equal(register('carol', 'secret1', '  Trần   Thị C '), null);
@@ -425,4 +426,18 @@ test('đề đổi khi bài đang chấm: kết quả theo đề cũ bị bỏ, 
     fs.rmSync(path.join(PROBLEMS_DIR, pid), { recursive: true, force: true });
   }
   assert.equal(parseResult('{"id":1,"verdict":"Đúng","run":1.5}'), null);
+});
+
+test('đăng nhập: khóa tạm sau 8 lần sai, phiên quá 30 ngày hết hạn', () => {
+  assert.equal(register('dave', 'secret1'), null);
+  for (let i = 0; i < 8; i++) assert.equal(login('dave', 'sai-mat-khau'), null);
+  assert.equal(loginLocked('dave'), true);
+  assert.equal(login('dave', 'secret1'), null, 'đúng mật khẩu cũng bị khóa trong lúc chờ');
+  assert.ok(login('bob', 'secret1'), 'tên khác không bị ảnh hưởng');
+  const uid = (db.prepare('SELECT id FROM users WHERE username = ?').get('bob') as { id: number }).id;
+  const old = 'a'.repeat(64), fresh = 'b'.repeat(64);
+  db.prepare('INSERT INTO sessions VALUES (?, ?, ?)').run(old, uid, Date.now() - SESSION_MAX_AGE_MS - 1000);
+  db.prepare('INSERT INTO sessions VALUES (?, ?, ?)').run(fresh, uid, Date.now());
+  assert.equal(userByToken(old), null, 'phiên quá 30 ngày phải hết hạn');
+  assert.equal(userByToken(fresh)?.username, 'bob');
 });

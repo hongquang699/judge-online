@@ -49,12 +49,26 @@ export function register(username: string, password: string, name = username): s
   return null;
 }
 
-/** Trả về token phiên mới, hoặc null nếu sai tên/mật khẩu. */
+// Chống đoán mật khẩu theo tên đăng nhập: 8 lần sai thì khóa tên đó 15 phút. Bộ nhớ trong tiến trình, khởi động lại là mất.
+const MAX_FAILS = 8, LOCK_MS = 15 * 60 * 1000;
+const fails = new Map<string, { n: number; until: number }>();
+
+export const loginLocked = (username: string): boolean => (fails.get(username.toLowerCase())?.until ?? 0) > Date.now();
+
+/** Trả về token phiên mới, hoặc null nếu sai tên/mật khẩu hoặc tên đang bị khóa. */
 export function login(username: string, password: string): string | null {
+  if (loginLocked(username)) return null;
+  const key = username.toLowerCase();
   const u = db.prepare('SELECT * FROM users WHERE username = ?').get(username) as { id: number; salt: string; hash: string } | undefined;
-  if (!u) return null;
-  const ok = crypto.timingSafeEqual(Buffer.from(hashPass(password, u.salt), 'hex'), Buffer.from(u.hash, 'hex'));
-  if (!ok) return null;
+  const ok = !!u && crypto.timingSafeEqual(Buffer.from(hashPass(password, u.salt), 'hex'), Buffer.from(u.hash, 'hex'));
+  if (!ok) {
+    if (fails.size > 10000) fails.clear(); // tên ngẫu nhiên không làm bộ nhớ phình mãi
+    const f = fails.get(key) ?? { n: 0, until: 0 };
+    if (++f.n >= MAX_FAILS) { f.n = 0; f.until = Date.now() + LOCK_MS; }
+    fails.set(key, f);
+    return null;
+  }
+  fails.delete(key);
   const token = crypto.randomBytes(32).toString('hex');
   db.prepare('INSERT INTO sessions VALUES (?, ?, ?)').run(token, u.id, Date.now());
   return token;
@@ -64,7 +78,10 @@ export function logout(token: string): void {
   db.prepare('DELETE FROM sessions WHERE token = ?').run(token);
 }
 
+/** Phiên hết hạn sau 30 ngày, khớp với thời hạn cookie: token bị lộ không dùng mãi được. */
+export const SESSION_MAX_AGE_MS = 30 * 24 * 3600 * 1000;
+
 export function userByToken(token: string): User | null {
   if (!TOKEN_RE.test(token)) return null;
-  return (db.prepare('SELECT u.id, u.username, u.name, u.is_admin FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = ?').get(token) as User | undefined) ?? null;
+  return (db.prepare('SELECT u.id, u.username, u.name, u.is_admin FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token = ? AND s.created > ?').get(token, Date.now() - SESSION_MAX_AGE_MS) as User | undefined) ?? null;
 }

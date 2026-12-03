@@ -26,8 +26,8 @@ const withError = (path: string, error: string, extra: Record<string, string> = 
 
 async function startSession(username: string, password: string, from: string) {
   const token = auth.login(username, password);
-  if (!token) redirect(withError(from, 'Sai tên đăng nhập hoặc mật khẩu.', { username }));
-  (await cookies()).set(SESSION_COOKIE, token, { httpOnly: true, sameSite: 'lax', path: '/', maxAge: 30 * 24 * 3600 });
+  if (!token) redirect(withError(from, auth.loginLocked(username) ? 'Đăng nhập sai quá nhiều lần, thử lại sau 15 phút.' : 'Sai tên đăng nhập hoặc mật khẩu.', { username }));
+  (await cookies()).set(SESSION_COOKIE, token, { httpOnly: true, sameSite: 'lax', path: '/', maxAge: auth.SESSION_MAX_AGE_MS / 1000 });
   redirect('/');
 }
 

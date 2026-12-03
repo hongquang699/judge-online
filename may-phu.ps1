@@ -47,6 +47,7 @@ try {
     New-Item -ItemType Directory -Force $dir | Out-Null
     cmd /c 'docker tag judgeonline-worker may-cham-phu:latest && docker save -o may-cham-phu\may-cham.tar may-cham-phu:latest'
     if ($LASTEXITCODE -ne 0) { throw 'Không xuất được image máy chấm.' }
+    Copy-Item (Join-Path $PSScriptRoot 'worker\seccomp.json') $dir -Force
 
     $ip = Get-NetIPAddress -AddressFamily IPv4 -AddressState Preferred -ErrorAction SilentlyContinue |
         Where-Object { $_.IPAddress -notmatch '^(127|169\.254|26)\.' -and $_.InterfaceAlias -notmatch 'WSL|Default Switch|VPN' } |
@@ -60,7 +61,9 @@ services:
     image: may-cham-phu:latest
     pull_policy: never
     restart: unless-stopped
-    privileged: true   # sandbox cần quyền tạo namespace, mount và cgroup
+    # Không privileged: sandbox chỉ cần các quyền dưới đây (giống docker-compose.yml của máy chủ).
+    cap_add: [SYS_ADMIN, SETUID, SETGID, CHOWN, DAC_OVERRIDE, FOWNER]
+    security_opt: [apparmor=unconfined, seccomp=./seccomp.json]
     cgroup: private
     environment:
       HELPER: "1"

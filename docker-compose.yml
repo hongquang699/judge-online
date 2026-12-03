@@ -24,7 +24,10 @@ services:
   worker:
     build: ./worker
     restart: unless-stopped
-    privileged: true                    # sandbox cần quyền tạo namespace, mount và cgroup
+    # Không dùng privileged: sandbox chỉ cần các capability dưới đây (namespace, mount/pivot_root, cgroup, đổi UID của box).
+    cap_add: [SYS_ADMIN, SETUID, SETGID, CHOWN, DAC_OVERRIDE, FOWNER]
+    # seccomp.json: profile mặc định của Docker, chỉ mở thêm syscall sandbox cần (xem luật cuối file).
+    security_opt: [apparmor=unconfined, seccomp=./worker/seccomp.json]
     cgroup: private
     environment:
       REDIS_ADDR: redis:6379
