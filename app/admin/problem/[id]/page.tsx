@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { DeleteProblemForm, ProblemForm, RejudgeForm, TestsSection, UploadForm, adminGate } from '@/components/admin';
+import { TestGenSection } from '@/components/TestGen';
 import { ErrorNote } from '@/components/ui';
 import { loadProblem } from '@/lib/problems';
 
@@ -14,7 +15,8 @@ export default async function EditProblemPage({ params, searchParams }: PageProp
   if (denied) return denied;
   const p = loadProblem((await params).id);
   if (!p) notFound();
-  const { error, ok } = await searchParams;
+  const { error, ok, gen, generr, genok } = await searchParams;
+  const one = (v: string | string[] | undefined) => typeof v === 'string' ? v : undefined;
   return (
     <>
       <h1>Sửa: {p.title}</h1>
@@ -24,6 +26,7 @@ export default async function EditProblemPage({ params, searchParams }: PageProp
       <ProblemForm problem={p} />
       <UploadForm problem={p} />
       <TestsSection problem={p} />
+      <TestGenSection problem={p} token={one(gen)} error={one(generr)} ok={one(genok)} />
       <RejudgeForm problem={p} />
       <DeleteProblemForm problem={p} />
     </>

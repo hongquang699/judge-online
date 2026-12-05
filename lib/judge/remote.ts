@@ -4,6 +4,7 @@ import { createClient } from 'redis';
 import { db, type Submission } from '../db.ts';
 import { loadProblem } from '../problems.ts';
 import { BundleTooBig, bundle, bundleData } from './bundle.ts';
+import { parseGenResult, type GenJob, type GenResult } from '../testgen/setup.ts';
 import { applyResult, parseResult } from './results.ts';
 
 const JOBS = 'judge:jobs', RESULTS = 'judge:results:v2', GROUP = 'web', CONSUMER = 'web';
@@ -26,7 +27,10 @@ const parseKey = (data: string | undefined): unknown => {
 type Entries = { messages: { id: string; message: { data?: string } | null }[] }[] | null;
 
 /** Kết nối Redis, bắt đầu đọc kết quả. */
-export async function connect(url: string): Promise<{ dispatch: (s: Submission) => void; machines: () => Promise<Machine[]>; close: () => Promise<void> }> {
+export async function connect(url: string): Promise<{
+  dispatch: (s: Submission) => void; machines: () => Promise<Machine[]>; close: () => Promise<void>;
+  gen: (job: GenJob) => Promise<void>; genResult: (token: string) => Promise<GenResult | 'pending' | null>;
+}> {
   const pub = createClient({ url });
   const sub = pub.duplicate(); // XREADGROUP chặn kết nối nên cần kết nối riêng
   for (const c of [pub, sub]) c.on('error', (e: Error) => console.error('redis:', e.message));
@@ -144,9 +148,21 @@ export async function connect(url: string): Promise<{ dispatch: (s: Submission) 
     }).sort((a, b) => Number(a.helper) - Number(b.helper) || a.name.localeCompare(b.name));
   };
 
+  // Khóa rỗng: đang chờ worker; worker ghi đè bằng kết quả (worker/src/gen.rs).
+  const gen = async (job: GenJob) => {
+    await pub.set(`judge:gen:${job.token}`, '', { expiration: { type: 'EX', value: 3600 } });
+    await pub.xAdd(JOBS, '*', { data: JSON.stringify({ kind: 'gen', ...job }) });
+  };
+  const genResult = async (token: string) => {
+    const raw = await pub.get(`judge:gen:${token}`);
+    return raw === null ? null : raw === '' ? 'pending' as const : parseGenResult(raw);
+  };
+
   return {
     dispatch,
     machines,
+    gen,
+    genResult,
     close: async () => {
       closed = true;
       clearInterval(timer);

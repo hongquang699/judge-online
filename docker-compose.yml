@@ -15,6 +15,10 @@ services:
       REDIS_URL: redis://redis:6379
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}   # may-chu.ps1 tạo trong .env; trống thì không có quản trị viên
       LAN_URL: ${LAN_URL:-}                 # địa chỉ máy con mở, hiện trên trang Máy chủ
+      # AI viết chương trình sinh input (lib/ai.ts): Ollama cài thẳng trên máy chủ, ngoài Docker, để dùng được card đồ họa.
+      OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5-coder:14b}
+    extra_hosts: ["host.docker.internal:host-gateway"]
     volumes:
       - ./problems:/app/problems        # admin sửa đề/test ở đây, worker đọc cùng thư mục
       - ./attachments:/app/attachments # tài liệu cho thí sinh tải

@@ -4,6 +4,7 @@
 //! Hợp đồng với web (Redis Streams, JSON nằm ở trường "data"):
 //!   judge:jobs        (web XADD, group workers)  {"id":1,"problem":"aplusb","lang":"cpp","code":"...","timeLimit":1000,"memoryLimit":256,"run":0,"rev":"<hex>"}
 //!   judge:results:v2  (worker XADD, group web)   {"id":1,"verdict":"Đúng","detail":"3/3 test","timeMs":12,"memoryKb":3400,"tests":[{"name":"1","verdict":"Đúng","timeMs":12,"memoryKb":3400}]}
+//! Sinh test: job {"kind":"gen","token":"<hex>",...} cùng hàng đợi (xem gen.rs), kết quả ghi vào khóa judge:gen:<token>.
 //! rev: phiên bản đề ở khóa judge:problem:<mã>:<rev> (xem bundle.rs); không có thì đọc PROBLEMS_DIR.
 //! Mỗi máy báo mình ở judge:worker:<tên máy>; máy chủ đặt judge:version, máy phụ (HELPER) khác phiên bản thì không nhận bài.
 //! run: lần chấm của bài (tăng khi "Chấm lại"), worker trả lại nguyên văn để web bỏ kết quả của lần chấm cũ.
@@ -12,6 +13,7 @@
 //! verdict "Đang chấm" là trạng thái trung gian; các verdict cuối giống bản chấm local trong lib/judge/local.ts.
 
 mod bundle;
+mod gen;
 mod queue;
 
 use serde::{Deserialize, Serialize};
@@ -229,6 +231,13 @@ fn serve(box_id: usize, client: &redis::Client, consumer: &str) -> redis::RedisR
             continue;
         }
         let Some(d) = queue::next(&mut con, consumer)? else { continue };
+        if let Ok(v) = serde_json::from_str::<serde_json::Value>(&d.payload) {
+            if v["kind"] == "gen" {
+                gen::serve(box_id, &mut con, v, d.count, || queue::Heartbeat::start(client.clone(), consumer.to_string(), d.id.clone()))?;
+                queue::finish(&mut con, &d.id)?;
+                continue;
+            }
+        }
         let job: Job = match serde_json::from_str(&d.payload) {
             Ok(j) => j,
             Err(e) => {
@@ -612,31 +621,14 @@ fn judge(box_id: usize, job: &Job, pdir: &Path) -> Res {
     };
     let mut turn = Turn::default();
     let box_dir = main.root.join("box");
-    let (out_file, err_file) = (main.root.join("io/out.txt"), main.root.join("io/err.txt"));
     if let Err(e) = fs::write(box_dir.join(file), &job.code) {
         return sys_err(format!("ghi code: {e}"));
     }
 
     if let Some(cmd) = compile {
-        let opts = Opts {
-            time_sec: 10.0,
-            mem_kb: 512 * 1024,
-            processes: 64,
-            rw: true,
-            ro: vec![],
-            stdin: None,
-            stdout: Some(out_file.clone()),
-            stderr: Some(err_file.clone()),
-        };
         turn.begin(box_id);
-        let m = match run_box(&main.b, &opts, cmd) {
-            Ok(m) => m,
-            Err(e) => return sys_err(format!("biên dịch: {e}")),
-        };
-        if m.contains_key("status") || m.get("exitcode").map(String::as_str) != Some("0") {
-            // Free Pascal in lỗi ra stdout, gcc/javac ra stderr → gộp cả hai.
-            let msg = [&out_file, &err_file].map(|f| read_limited(f, MSG_MAX)).concat();
-            return verdict("Lỗi biên dịch", truncate(&msg, 2000), 0, 0);
+        if let Err(r) = compile_box(&main, cmd) {
+            return r;
         }
     }
 
@@ -669,6 +661,32 @@ fn judge(box_id: usize, job: &Job, pdir: &Path) -> Res {
         board.lane(usize::MAX, |i| runner.run(&main, &mut turn, i));
     });
     board.finish(tests.iter().map(|t| t.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()))
+}
+
+/// Biên dịch trong box của làn; Err là kết quả trả ngay (lỗi biên dịch hoặc lỗi hệ thống).
+fn compile_box(lane: &Lane, cmd: &[&str]) -> Result<(), Res> {
+    let (out_file, err_file) = (lane.root.join("io/out.txt"), lane.root.join("io/err.txt"));
+    let opts = Opts {
+        time_sec: 10.0,
+        mem_kb: 512 * 1024,
+        processes: 64,
+        rw: true,
+        ro: vec![],
+        stdin: None,
+        stdout: Some(out_file.clone()),
+        stderr: Some(err_file.clone()),
+    };
+    let m = run_box(&lane.b, &opts, cmd).map_err(|e| sys_err(format!("biên dịch: {e}")))?;
+    if failed(&m) {
+        // Free Pascal in lỗi ra stdout, gcc/javac ra stderr → gộp cả hai.
+        let msg = [&out_file, &err_file].map(|f| read_limited(f, MSG_MAX)).concat();
+        return Err(verdict("Lỗi biên dịch", truncate(&msg, 2000), 0, 0));
+    }
+    Ok(())
+}
+
+fn failed(meta: &HashMap<String, String>) -> bool {
+    meta.contains_key("status") || meta.get("exitcode").map(String::as_str) != Some("0")
 }
 
 /// Kết quả cả bài từ kết quả từng test.

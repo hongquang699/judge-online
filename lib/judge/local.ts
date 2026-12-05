@@ -8,13 +8,13 @@ import { db, type Submission } from '../db.ts';
 import { loadProblem } from '../problems.ts';
 import { WORK_DIR } from '../config.ts';
 import type { TestResult } from '../score.ts';
-import { LANGS } from './languages.ts';
+import { LANGS, type Lang } from './languages.ts';
 import { applyResult } from './results.ts';
 
 export type Result = { verdict: string; detail: string; ms: number; tests?: TestResult[] };
-type Proc = { code: number | null; out: string; err: string; killed: boolean; ms: number };
+export type Proc = { code: number | null; out: string; err: string; killed: boolean; ms: number };
 
-function runProc(cmd: string | null, args: string[], cwd: string, input: Buffer | string, timeout: number): Promise<Proc> {
+export function runProc(cmd: string | null, args: string[], cwd: string, input: Buffer | string, timeout: number): Promise<Proc> {
   return new Promise(resolve => {
     const start = process.hrtime.bigint();
     // Đường dẫn chỉ biết lúc chạy (thư mục tạm của bài nộp) → báo Turbopack đừng lần theo khi đóng gói.
@@ -31,6 +31,16 @@ function runProc(cmd: string | null, args: string[], cwd: string, input: Buffer 
     child.stdin.on('error', () => {});
     child.stdin.end(input);
   });
+}
+
+/** Như Themis: có <MÃ>.INP để đọc, ghi <MÃ>.OUT thì lấy file đó thay cho stdout. */
+export async function runThemis(dir: string, problem: string, lang: Lang, input: Buffer, timeout: number): Promise<{ r: Proc; got: string }> {
+  const outFile = () => fs.readdirSync(dir).find(f => f.toLowerCase() === `${problem}.out`);
+  for (let f; (f = outFile());) fs.rmSync(path.join(dir, f));
+  for (const f of [`${problem.toUpperCase()}.INP`, `${problem}.inp`]) fs.writeFileSync(path.join(dir, f), input);
+  const r = await runProc(lang.run[0], lang.run[1], dir, input, timeout);
+  const f = outFile();
+  return { r, got: f ? fs.readFileSync(path.join(dir, f), 'utf8') : r.out };
 }
 
 // So sánh bỏ qua khác biệt khoảng trắng.
@@ -52,13 +62,8 @@ export async function judge(sub: Pick<Submission, 'id' | 'problem' | 'lang' | 'c
     const tests: TestResult[] = [];
     let firstMsg = '';
     for (let i = 0; i < p.tests.length; i++) {
-      const t = p.tests[i], input = fs.readFileSync(t.input);
-      // Như Themis: có <MÃ>.INP để đọc, ghi <MÃ>.OUT thì lấy file đó thay cho stdout.
-      const outFile = () => fs.readdirSync(dir).find(f => f.toLowerCase() === `${sub.problem}.out`);
-      for (let f; (f = outFile());) fs.rmSync(path.join(dir, f));
-      for (const f of [`${sub.problem.toUpperCase()}.INP`, `${sub.problem}.inp`]) fs.writeFileSync(path.join(dir, f), input);
-      const r = await runProc(lang.run[0], lang.run[1], dir, input, tl + 500);
-      const f = outFile(), got = f ? fs.readFileSync(path.join(dir, f), 'utf8') : r.out;
+      const t = p.tests[i];
+      const { r, got } = await runThemis(dir, sub.problem, lang, fs.readFileSync(t.input), tl + 500);
       const verdict = r.killed || r.ms > tl ? 'Quá thời gian' : r.code !== 0 ? 'Lỗi khi chạy'
         : sameOutput(got, fs.readFileSync(t.output, 'utf8')) ? 'Đúng' : 'Sai kết quả';
       if (verdict !== 'Đúng') firstMsg ||= `\ntest ${i + 1}${verdict === 'Lỗi khi chạy' ? `\n${r.err.slice(0, 1000)}` : ''}`;

@@ -647,3 +647,36 @@ test('bài Java lớn vẫn biên dịch được', { timeout: 60_000 }, async (
   const r = await submit('java', HEAVY_JAVA, { timeLimit: 5000 });
   assert.equal(r.verdict, 'Đúng', r.detail);
 });
+
+// ---------- Sinh test (job "gen"): gen.py ra input, lời giải mẫu ra output, đều trong sandbox ----------
+
+async function generate(job: object): Promise<{ error?: string; tests?: { input: string; output: string; timeMs: number }[] }> {
+  const token = Math.random().toString(16).slice(2).padEnd(32, '0'), key = `judge:gen:${token}`;
+  await pub.set(key, '', { expiration: { type: 'EX', value: 600 } });
+  await pub.xAdd(JOBS, '*', { data: JSON.stringify({ kind: 'gen', token, problem: 'sum', memoryLimit: 128, ...job }) });
+  await until(async () => !!(await pub.get(key)), 90_000, 'chưa có kết quả sinh test');
+  return JSON.parse((await pub.get(key))!);
+}
+const GEN = 'import sys, random\nrandom.seed(int(sys.argv[1]))\nn = int(sys.argv[2])\nprint(n, random.randint(1, 9))';
+
+test('sinh test: input từ gen.py, output từ lời giải mẫu C++ và kiểu Themis', { timeout: 120_000 }, async () => {
+  const cpp = '#include <cstdio>\nint main(){long long a,b;scanf("%lld %lld",&a,&b);printf("%lld",a+b);}';
+  const r = await generate({ lang: 'cpp', code: cpp, gen: GEN, args: [['1', '3'], ['2', '100']] });
+  assert.equal(r.error, undefined);
+  for (const t of r.tests!) {
+    const [a, b] = t.input.split(/\s+/).map(Number);
+    assert.equal(Number(t.output), a + b, t.input);
+  }
+  assert.equal(r.tests![0].input.split(' ')[0], '3');
+  const themis = await generate({ lang: 'py', code: 'a, b = map(int, open("SUM.INP").read().split())\nopen("sum.out", "w").write(str(a * b))', gen: GEN, args: [['1', '4']] });
+  const [a, b] = themis.tests![0].input.split(/\s+/).map(Number);
+  assert.equal(themis.tests![0].output, String(a * b));
+});
+
+test('sinh test: gen.py lỗi, lời giải mẫu lỗi biên dịch hoặc chạy mãi → báo lỗi, không kẹt', { timeout: 120_000 }, async () => {
+  assert.match((await generate({ lang: 'py', code: SUM, gen: 'raise SystemExit(3)', args: [['1']] })).error!, /test 1 \(1\): chương trình sinh input lỗi/);
+  assert.match((await generate({ lang: 'cpp', code: 'int main( {', gen: GEN, args: [['1', '1']] })).error!, /lời giải mẫu: Lỗi biên dịch/);
+  assert.match((await generate({ lang: 'py', code: 'while True: pass', gen: GEN, args: [['1', '1']] })).error!, /lời giải mẫu lỗi: quá 10 giây/);
+  const r = await submit('py', SUM);
+  assert.equal(r.verdict, 'Đúng', 'chấm bài vẫn chạy sau job sinh test');
+});
