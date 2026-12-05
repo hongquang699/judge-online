@@ -9,7 +9,7 @@ export type Pair = { input: Buffer; output: Buffer; group?: string };
 
 const bad = (why: string) => new Error(`File zip không đọc được: ${why}.`);
 
-function entries(zip: Buffer): { name: string; data: () => Buffer }[] {
+export function entries(zip: Buffer): { name: string; data: () => Buffer }[] {
   let end = zip.length - 22;
   while (end >= 0 && zip.readUInt32LE(end) !== 0x06054b50) end--;
   if (end < 0) throw bad('không phải file zip');

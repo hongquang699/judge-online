@@ -11,7 +11,7 @@ import { dispatch } from '@/lib/judge';
 import { LANGS, langOfFile } from '@/lib/judge/languages';
 import { PROBLEM_ID, addTest, deleteProblem, deleteTest, listProblems, loadProblem, problemExists, saveProblem, validateProblem } from '@/lib/problems';
 import { deleteAttachment } from '@/lib/attachments';
-import { parseGroups, rescore, resetForRejudge } from '@/lib/score';
+import { parseGroups, rescore, resetForRejudge, resetSubmission } from '@/lib/score';
 import { createUsers, deleteUser, parseRoster, resetPassword, setRegistration, type Account } from '@/lib/users';
 import { SESSION_COOKIE, requireAdmin, requireUser } from '@/lib/session';
 
@@ -168,6 +168,22 @@ export async function rejudgeAction(form: FormData) {
   if (!loadProblem(id)) redirect('/admin/problems');
   for (const s of resetForRejudge(id)) await dispatch(s);
   redirect('/admin');
+}
+
+export async function rejudgeSubmissionAction(form: FormData) {
+  await requireAdmin();
+  const id = Number(str(form, 'id'));
+  const s = resetSubmission(id);
+  if (!s) redirect('/submissions');
+  await dispatch(s);
+  redirect(`/submission/${id}`);
+}
+
+/** Hủy kết quả: xóa bài nộp, điểm và bảng xếp hạng tính lại theo các bài còn lại; kết quả chấm đến sau không khớp dòng nào nên bị bỏ. */
+export async function deleteSubmissionAction(form: FormData) {
+  await requireAdmin();
+  db.prepare('DELETE FROM submissions WHERE id = ?').run(Number(str(form, 'id')));
+  redirect('/submissions');
 }
 
 export async function resetContestAction() {

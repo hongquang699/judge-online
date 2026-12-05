@@ -1,0 +1,36 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { adminGate } from '@/components/admin';
+import { ErrorNote } from '@/components/ui';
+import { LiveRefresh } from '@/components/LiveRefresh';
+import { db } from '@/lib/db';
+import { listProblems } from '@/lib/problems';
+
+export const metadata: Metadata = { title: 'Chấm hàng loạt' };
+
+export default async function BatchPage({ searchParams }: PageProps<'/admin/cham-loat'>) {
+  const denied = await adminGate();
+  if (denied) return denied;
+  const { ok, error, skipped } = await searchParams;
+  const ids = listProblems().map(p => p.id.toUpperCase());
+  const { n } = db.prepare("SELECT COUNT(*) AS n FROM submissions WHERE verdict IN ('Đang chờ', 'Đang chấm')").get() as { n: number };
+  return (
+    <>
+      {n ? <LiveRefresh /> : null}
+      <h1>Chấm hàng loạt</h1>
+      <ErrorNote error={error} />
+      {typeof ok === 'string' ? <p className="v ok" role="status">Xong: {ok}.</p> : null}
+      {typeof skipped === 'string' && skipped ? <details><summary>Các file bỏ qua</summary><pre>{skipped}</pre></details> : null}
+      <p>Còn <strong>{n}</strong> bài đang chờ hoặc đang chấm. <Link href="/admin">Xem tiến độ</Link> · <a href="/admin/diem">Tải bảng điểm (Excel)</a></p>
+      <form action="/admin/cham-loat/upload" method="post" encType="multipart/form-data" className="card form">
+        <p className="muted">
+          Nén thư mục bài làm như Themis: mỗi thí sinh một thư mục (tên thư mục là tên đăng nhập), trong đó mỗi bài một file đặt tên theo mã bài,
+          ví dụ <code>ts01/{ids[0] ?? 'BAI'}.cpp</code>, <code>ts02/{ids[0] ?? 'BAI'}.pas</code>. Thí sinh chưa có tài khoản được tạo tự động.
+          Bài làm đọc <code>MABAI.INP</code> và ghi <code>MABAI.OUT</code>, hoặc dùng bàn phím/màn hình đều được.
+        </p>
+        <label>File zip bài làm<input type="file" name="zip" accept=".zip" required /></label>
+        <button>Chấm tất cả</button>
+      </form>
+    </>
+  );
+}

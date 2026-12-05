@@ -129,15 +129,13 @@ test('checker: sai', { timeout: 60_000 }, async () => {
   assert.equal(r.verdict, 'Sai kết quả', r.detail);
 });
 
-test('thư mục làm việc không ghi được khi chạy test', { timeout: 60_000 }, async () => {
-  const r = await submit('py', [
-    'a, b = map(int, input().split())',
-    'try:',
-    '    open("note.txt", "w").close()',
-    '    print(0)',
-    'except OSError:',
-    '    print(a + b)',
-  ].join('\n'));
+test('như Themis: đọc MÃ.INP, ghi MÃ.OUT (hoa hay thường đều được)', { timeout: 60_000 }, async () => {
+  for (const [inp, out] of [['SUM.INP', 'SUM.OUT'], ['sum.inp', 'Sum.out']]) {
+    const r = await submit('py', `a, b = map(int, open("${inp}").read().split())\nopen("${out}", "w").write(str(a + b))\nprint(0)`);
+    assert.equal(r.verdict, 'Đúng', `${inp}: ${r.detail}`);
+  }
+  // File output của test trước bị xóa: test sau không ghi thì lấy stdout.
+  const r = await submit('py', 'a, b = map(int, input().split())\nprint(a + b)');
   assert.equal(r.verdict, 'Đúng', r.detail);
 });
 test('output không phải UTF-8 → sai kết quả', { timeout: 60_000 }, async () => {

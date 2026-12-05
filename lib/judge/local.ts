@@ -52,10 +52,15 @@ export async function judge(sub: Pick<Submission, 'id' | 'problem' | 'lang' | 'c
     const tests: TestResult[] = [];
     let firstMsg = '';
     for (let i = 0; i < p.tests.length; i++) {
-      const t = p.tests[i];
-      const r = await runProc(lang.run[0], lang.run[1], dir, fs.readFileSync(t.input), tl + 500);
+      const t = p.tests[i], input = fs.readFileSync(t.input);
+      // Như Themis: có <MÃ>.INP để đọc, ghi <MÃ>.OUT thì lấy file đó thay cho stdout.
+      const outFile = () => fs.readdirSync(dir).find(f => f.toLowerCase() === `${sub.problem}.out`);
+      for (let f; (f = outFile());) fs.rmSync(path.join(dir, f));
+      for (const f of [`${sub.problem.toUpperCase()}.INP`, `${sub.problem}.inp`]) fs.writeFileSync(path.join(dir, f), input);
+      const r = await runProc(lang.run[0], lang.run[1], dir, input, tl + 500);
+      const f = outFile(), got = f ? fs.readFileSync(path.join(dir, f), 'utf8') : r.out;
       const verdict = r.killed || r.ms > tl ? 'Quá thời gian' : r.code !== 0 ? 'Lỗi khi chạy'
-        : sameOutput(r.out, fs.readFileSync(t.output, 'utf8')) ? 'Đúng' : 'Sai kết quả';
+        : sameOutput(got, fs.readFileSync(t.output, 'utf8')) ? 'Đúng' : 'Sai kết quả';
       if (verdict !== 'Đúng') firstMsg ||= `\ntest ${i + 1}${verdict === 'Lỗi khi chạy' ? `\n${r.err.slice(0, 1000)}` : ''}`;
       tests.push({ name: t.name, verdict, timeMs: r.ms, memoryKb: 0 });
     }

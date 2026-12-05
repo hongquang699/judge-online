@@ -16,7 +16,7 @@ const { leaderboard } = await import('../lib/leaderboard.ts');
 const { saveProblem, addTest, deleteTest, deleteProblem, importTests, listProblems, validateProblem, loadProblem } = await import('../lib/problems.ts');
 const { PROBLEMS_DIR } = await import('../lib/config.ts');
 const { applyResult, parseResult } = await import('../lib/judge/results.ts');
-const { groupResults, parseGroups, parseTests, rescore, resetForRejudge, scoreOf } = await import('../lib/score.ts');
+const { groupResults, parseGroups, parseTests, rescore, resetForRejudge, resetSubmission, scoreOf } = await import('../lib/score.ts');
 const { readTestZip } = await import('../lib/testzip.ts');
 const { attachmentPath, deleteAttachment, listAttachments, saveAttachment } = await import('../lib/attachments.ts');
 const { createUsers, deleteUser, parseRoster, registrationOpen, resetPassword, setRegistration } = await import('../lib/users.ts');
@@ -170,6 +170,8 @@ test('kết quả từng test được lưu, đổi trọng số thì tính lạ
     applyResult({ id, verdict: 'Đúng', tests: [] }); // kết quả lần chấm cũ đến muộn
     assert.equal(row(id).verdict, 'Đang chờ');
     assert.equal(resetForRejudge(pid)[0].run, 2, 'bài đang chấm cũng được chấm lại');
+    assert.equal(resetSubmission(id)!.run, 3, 'chấm lại một bài');
+    assert.equal(resetSubmission(-1), undefined);
     fs.writeFileSync(path.join(PROBLEMS_DIR, pid, 'problem.json'), '\uFEFF{"points":"abc","weights":{"2":"x","3":2},"nextTest":null}');
     const p = loadProblem(pid)!;
     assert.deepEqual([p.points, p.weights, p.nextTest], [100, { 3: 2 }, 3]);
@@ -178,7 +180,7 @@ test('kết quả từng test được lưu, đổi trọng số thì tính lạ
     assert.deepEqual(loadProblem(pid)!.tests.map(t => t.name), ['3', '4'], 'thay bộ test');
     fs.writeFileSync(path.join(PROBLEMS_DIR, pid, 'problem.json'), '{hỏng');
     assert.ok(!listProblems().some(p => p.id === pid) && listProblems().length > 0, 'đề hỏng không chặn đề khác');
-    applyResult({ id, run: 2, verdict: 'Đúng', tests: [{ name: '2', verdict: 'Đúng', timeMs: 1, memoryKb: 1 }] });
+    applyResult({ id, run: 3, verdict: 'Đúng', tests: [{ name: '2', verdict: 'Đúng', timeMs: 1, memoryKb: 1 }] });
     assert.deepEqual([row(id).verdict, row(id).score], ['Đúng', 0], 'đề hỏng không làm mất verdict');
   } finally {
     fs.rmSync(path.join(PROBLEMS_DIR, pid), { recursive: true, force: true });
@@ -456,4 +458,26 @@ test('reset kỳ thi: xóa bài nộp, giữ đề và tài khoản, kết quả
   assert.equal(id, 1);
   applyResult({ id, run: 7, verdict: 'Đúng' });
   assert.equal((db.prepare('SELECT verdict FROM submissions WHERE id = ?').get(id) as { verdict: string }).verdict, 'Đang chờ');
+});
+
+test('chấm local kiểu Themis: đọc MÃ.INP, ghi MÃ.OUT', async () => {
+  const r = await judge({ id: 'themis', problem: 'aplusb', lang: 'py', code: 'a, b = map(int, open("APLUSB.INP").read().split())\nopen("aplusb.out", "w").write(str(a + b))\nprint(0)' });
+  assert.equal(r.verdict, 'Đúng', r.detail);
+});
+
+test('chấm hàng loạt: zip bài làm theo thư mục thí sinh', async () => {
+  const { readWorkZip, addWorks } = await import('../lib/batch.ts');
+  const ok = 'print(sum(map(int, input().split())))';
+  const { works, skipped } = readWorkZip(makeZip([
+    ['BaiLam/lo01/APLUSB.py', ok], ['BaiLam/lo02/aplusb.cpp', 'int main(){}'], ['BaiLam/lo02/KHONGCO.cpp', 'x'],
+    ['BaiLam/lo02/ghichu.txt', 'x'], ['APLUSB.py', ok], ['BaiLam/x/APLUSB.py', ok], ['BaiLam/lo03/APLUSB.py', '  '],
+  ]));
+  assert.deepEqual(works.map(w => [w.user, w.problem, w.lang]), [['lo01', 'aplusb', 'py'], ['lo02', 'aplusb', 'cpp'], ['x', 'aplusb', 'py']]);
+  assert.equal(skipped.length, 4, skipped.join('\n'));
+  const { queued, created } = await addWorks(works, skipped);
+  assert.deepEqual(created, ['lo01', 'lo02']);
+  assert.equal(queued.length, 2);
+  assert.ok(skipped.some(s => s.startsWith('x/')), 'tên thư mục quá ngắn bị bỏ');
+  assert.equal((await addWorks(works.slice(0, 1), [])).queued.length, 0, 'nộp lại y hệt thì bỏ');
+  for (const s of queued) db.prepare('DELETE FROM submissions WHERE id = ?').run(s.id);
 });

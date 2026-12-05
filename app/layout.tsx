@@ -19,7 +19,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <Link href="/submissions">Bài đã nộp</Link>
             <Link href="/tai-lieu">Tài liệu</Link>
             <Link href="/leaderboard">Xếp hạng</Link>
-            {user?.is_admin ? <><Link href="/admin">Máy chủ</Link><Link href="/admin/problems">Đề bài</Link><Link href="/admin/thi-sinh">Thí sinh</Link></> : null}
+            {user?.is_admin ? <><Link href="/admin">Máy chủ</Link><Link href="/admin/problems">Đề bài</Link><Link href="/admin/thi-sinh">Thí sinh</Link><Link href="/admin/cham-loat">Chấm hàng loạt</Link></> : null}
           </nav>
           <div className="me">
             {user ? (

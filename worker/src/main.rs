@@ -528,6 +528,7 @@ fn copy_files(from: &Path, to: &Path) -> std::io::Result<()> {
 /// Những gì mọi test của một bài dùng chung.
 struct Runner<'a> {
     job: usize, // để chia suất giữa các bài
+    problem: &'a str,
     tests: &'a [PathBuf],
     cmd: Vec<&'a str>,
     java: bool,
@@ -543,12 +544,17 @@ impl Runner<'_> {
         let io = lane.root.join("io");
         let (in_file, out_file, err_file) = (io.join("in.txt"), io.join("out.txt"), io.join("err.txt"));
         copy_private(&with_ext(t, "in"), &in_file).map_err(|e| format!("đọc {at}: {e}"))?;
+        // Như Themis: bài đọc được <MÃ>.INP và ghi <MÃ>.OUT ngay thư mục chạy; không ghi file thì lấy stdout.
+        fs::set_permissions(&in_file, fs::Permissions::from_mode(0o644)).map_err(|e| format!("{at}: {e}"))?;
+        let box_dir = lane.root.join("box");
+        let out_name = format!("{}.out", self.problem);
+        remove_named(&box_dir, &out_name).map_err(|e| format!("{at}: xóa file output cũ: {e}"))?;
         let opts = Opts {
             time_sec: self.time_ms as f64 / 1000.0,
             mem_kb: self.cap_kb,
             processes: if self.java { 64 } else { 4 }, // JVM cần nhiều luồng (GC, JIT...)
-            rw: false,
-            ro: vec![],
+            rw: true, // để bài tạo được file output
+            ro: vec![(in_file.clone(), format!("{}.INP", self.problem.to_uppercase())), (in_file.clone(), format!("{}.inp", self.problem))],
             stdin: Some(in_file),
             stdout: Some(out_file.clone()),
             stderr: Some(err_file.clone()),
@@ -568,7 +574,7 @@ impl Runner<'_> {
                     ("Lỗi khi chạy", truncate(&format!("\n{}\n{err}", get("message")), 1000))
                 }
             }
-            "" => match check(lane.checker.as_ref(), t, &out_file) {
+            "" => match check(lane.checker.as_ref(), t, &find_named(&box_dir, &out_name).unwrap_or(out_file)) {
                 Ok(true) => (OK, String::new()),
                 Ok(false) => ("Sai kết quả", String::new()),
                 Err(e) => return Err(format!("{at}: checker: {e}")),
@@ -637,7 +643,7 @@ fn judge(box_id: usize, job: &Job, pdir: &Path) -> Res {
     let cap_kb = (if job.lang == "java" { ml + JAVA_EXTRA_MB } else { ml }) * 1024;
     let xmx = format!("-Xmx{ml}m");
     let run: Vec<&str> = run.iter().map(|a| if *a == "{XMX}" { xmx.as_str() } else { a }).collect();
-    let runner = Runner { job: box_id, tests: &tests, cmd: run, java: job.lang == "java", time_ms: tl, cap_kb };
+    let runner = Runner { job: box_id, problem: &job.problem, tests: &tests, cmd: run, java: job.lang == "java", time_ms: tl, cap_kb };
     let board = Board::new(tests.len(), TLE_BUDGET_MS);
     board.lane(1, |i| runner.run(&main, &mut turn, i));
     let extra = board.extra_lanes(slot_count());
@@ -686,7 +692,7 @@ struct Opts {
     mem_kb: u64,
     processes: u32,
     rw: bool,
-    ro: Vec<(PathBuf, &'static str)>,
+    ro: Vec<(PathBuf, String)>,
     stdin: Option<PathBuf>,
     stdout: Option<PathBuf>,
     stderr: Option<PathBuf>,
@@ -788,7 +794,7 @@ fn check(checker: Option<&Checker>, test: &Path, out_file: &Path) -> Result<bool
             mem_kb: 512 * 1024,
             processes: 4,
             rw: false,
-            ro: vec![(c.bin.clone(), "checker"), (with_ext(test, "in"), "in"), (out_file.to_path_buf(), "out"), (ans, "ans")],
+            ro: [(c.bin.clone(), "checker"), (with_ext(test, "in"), "in"), (out_file.to_path_buf(), "out"), (ans, "ans")].map(|(p, n)| (p, n.into())).into(),
             stdin: None,
             stdout: None,
             stderr: Some(err_file.clone()),
@@ -799,6 +805,20 @@ fn check(checker: Option<&Checker>, test: &Path, out_file: &Path) -> Result<bool
     let got = read_limited(out_file, OUTPUT_MAX);
     let want = fs::read_to_string(&ans).map_err(|e| e.to_string())?;
     Ok(got.split_whitespace().eq(want.split_whitespace()))
+}
+
+/// File thường trong dir có tên khớp name, không phân biệt hoa thường (Themis chạy trên Windows).
+fn find_named(dir: &Path, name: &str) -> Option<PathBuf> {
+    fs::read_dir(dir).ok()?.flatten()
+        .find(|e| e.file_name().to_string_lossy().eq_ignore_ascii_case(name) && e.file_type().is_ok_and(|t| t.is_file()))
+        .map(|e| e.path())
+}
+
+fn remove_named(dir: &Path, name: &str) -> std::io::Result<()> {
+    while let Some(p) = find_named(dir, name) {
+        fs::remove_file(p)?;
+    }
+    Ok(())
 }
 
 /// Chép test vào io/ (chỉ root đọc ghi) trước khi bấm giờ: đọc thẳng từ /problems có thể rất chậm (bind mount, đĩa mạng).
