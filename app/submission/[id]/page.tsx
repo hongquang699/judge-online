@@ -19,6 +19,7 @@ export default async function SubmissionPage({ params }: PageProps<'/submission/
   if (!s) notFound();
   const user = await requireUser();
   const p = loadProblem(s.problem);
+  if (p?.hidden && !user.is_admin) notFound();
   return (
     <>
       <AutoRefresh when={isPending(s.verdict)} />

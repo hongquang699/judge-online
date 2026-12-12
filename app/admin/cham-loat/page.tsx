@@ -14,6 +14,7 @@ export default async function BatchPage({ searchParams }: PageProps<'/admin/cham
   const { ok, error, skipped } = await searchParams;
   const ids = listProblems().map(p => p.id.toUpperCase());
   const { n } = db.prepare("SELECT COUNT(*) AS n FROM submissions WHERE verdict IN ('Đang chờ', 'Đang chấm')").get() as { n: number };
+  const { total } = db.prepare('SELECT COUNT(*) AS total FROM submissions').get() as { total: number };
   return (
     <>
       {n ? <LiveRefresh /> : null}
@@ -21,7 +22,7 @@ export default async function BatchPage({ searchParams }: PageProps<'/admin/cham
       <ErrorNote error={error} />
       {typeof ok === 'string' ? <p className="v ok" role="status">Xong: {ok}.</p> : null}
       {typeof skipped === 'string' && skipped ? <details><summary>Các file bỏ qua</summary><pre>{skipped}</pre></details> : null}
-      <p>Còn <strong>{n}</strong> bài đang chờ hoặc đang chấm. <Link href="/admin">Xem tiến độ</Link> · <a href="/admin/diem">Tải bảng điểm (Excel)</a></p>
+      <p>Đã chấm <strong>{total - n}</strong>/{total} bài nộp, còn <strong>{n}</strong> bài đang chờ hoặc đang chấm. <Link href="/admin">Xem tiến độ</Link> · <a href="/admin/diem">Tải bảng điểm (Excel)</a></p>
       <form action="/admin/cham-loat/upload" method="post" encType="multipart/form-data" className="card form">
         <p className="muted">
           Nén thư mục bài làm như Themis: mỗi thí sinh một thư mục (tên thư mục là tên đăng nhập), trong đó mỗi bài một file đặt tên theo mã bài,

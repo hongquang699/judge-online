@@ -3,18 +3,18 @@ import { notFound } from 'next/navigation';
 import { SubmitForm } from '@/components/SubmitForm';
 import { ErrorNote } from '@/components/ui';
 import { LANGS } from '@/lib/judge/languages';
-import { loadProblem } from '@/lib/problems';
+import { problemFor } from '@/lib/problems';
 import { requireUser } from '@/lib/session';
 
 export async function generateMetadata({ params }: PageProps<'/problem/[id]'>): Promise<Metadata> {
-  return { title: loadProblem((await params).id)?.title ?? 'Không tìm thấy' };
+  return { title: problemFor((await params).id, await requireUser())?.title ?? 'Không tìm thấy' };
 }
 
 export default async function ProblemPage({ params, searchParams }: PageProps<'/problem/[id]'>) {
-  const p = loadProblem((await params).id);
+  const user = await requireUser();
+  const p = problemFor((await params).id, user);
   if (!p) notFound();
   const { error } = await searchParams;
-  const user = await requireUser();
   return (
     <>
       <h1>{p.title}</h1>

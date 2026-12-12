@@ -61,3 +61,11 @@ export const clearSubmissions = () => Number(db.prepare('DELETE FROM submissions
 
 export const getSubmission = (id: number) =>
   db.prepare('SELECT s.*, u.username, u.name FROM submissions s JOIN users u ON u.id = s.user_id WHERE s.id = ?').get(id) as Submission | undefined;
+
+/** Trạng thái từng bài của một người: đã từng đúng thì là "Đúng", chưa thì theo lần nộp mới nhất. */
+export function statusByProblem(userId: number): Map<string, string> {
+  const status = new Map<string, string>();
+  const rows = db.prepare('SELECT problem, verdict FROM submissions WHERE user_id = ? ORDER BY id').all(userId) as { problem: string; verdict: string }[];
+  for (const r of rows) if (status.get(r.problem) !== 'Đúng') status.set(r.problem, r.verdict);
+  return status;
+}

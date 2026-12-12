@@ -12,7 +12,8 @@ export type Test = { name: string; input: string; output: string };
 // basePoints: điểm tối đa đã đặt, dùng lại khi bỏ nhóm.
 // subtasks: nhóm test, đúng hết mới được điểm; có nhóm thì điểm tối đa là tổng các nhóm và không dùng trọng số.
 export type Subtask = { points: number; tests: string[] };
-export type ProblemMeta = { title: string; timeLimit: number; memoryLimit: number; statement: string; points: number; weights: Record<string, number>; nextTest?: number; subtasks?: Subtask[]; basePoints?: number };
+// hidden: chỉ quản trị viên thấy và nộp được; không tính vào xếp hạng.
+export type ProblemMeta = { title: string; timeLimit: number; memoryLimit: number; statement: string; points: number; weights: Record<string, number>; nextTest?: number; subtasks?: Subtask[]; basePoints?: number; hidden?: boolean };
 export type Problem = ProblemMeta & { id: string; tests: Test[]; file: string | null };
 
 // File đề được phép tải lên; không nhận HTML/SVG vì trình duyệt sẽ chạy script trong đó.
@@ -49,7 +50,7 @@ export function loadProblem(id: string): Problem | null {
   const subtasks = cleanSubtasks(p.subtasks, tests);
   const basePoints = num(p.points) && p.points > 0 ? p.points : 100;
   return {
-    id, tests, subtasks, basePoints,
+    id, tests, subtasks, basePoints, hidden: p.hidden === true,
     file: Object.keys(STATEMENT_TYPES).map(e => `statement.${e}`).find(f => fs.existsSync(path.join(PROBLEMS_DIR, id, f))) ?? null,
     // File có thể bị sửa tay: số không hợp lệ thì dùng mặc định.
     points: subtasks.length ? round2(subtasks.reduce((sum, g) => sum + g.points, 0)) : basePoints,
@@ -71,6 +72,18 @@ export function listProblems(): Problem[] {
   });
 }
 
+type Viewer = { is_admin: number };
+const canSee = (p: Problem, user: Viewer) => !p.hidden || !!user.is_admin;
+
+/** Các bài người này được thấy. */
+export const problemsFor = (user: Viewer): Problem[] => listProblems().filter(p => canSee(p, user));
+
+/** Như loadProblem, nhưng bài ẩn thì coi như không có với thí sinh. */
+export function problemFor(id: string, user: Viewer): Problem | null {
+  const p = loadProblem(id);
+  return p && canSee(p, user) ? p : null;
+}
+
 export function problemExists(id: string): boolean {
   return fs.existsSync(path.join(PROBLEMS_DIR, id));
 }
@@ -81,10 +94,10 @@ function writeAtomic(file: string, data: string | Buffer): void {
   fs.renameSync(`${file}.tmp`, file);
 }
 
-export function saveProblem(id: string, { title, timeLimit, memoryLimit, statement, points, weights, nextTest, subtasks, basePoints }: ProblemMeta): void {
+export function saveProblem(id: string, { title, timeLimit, memoryLimit, statement, points, weights, nextTest, subtasks, basePoints, hidden }: ProblemMeta): void {
   if (!PROBLEM_ID.test(id)) throw new Error('mã bài không hợp lệ');
   fs.mkdirSync(path.join(PROBLEMS_DIR, id, 'tests'), { recursive: true });
-  writeAtomic(path.join(PROBLEMS_DIR, id, 'problem.json'), JSON.stringify({ title, timeLimit, memoryLimit, points: subtasks?.length ? basePoints ?? points : points, weights, subtasks, nextTest, statement }, null, 2));
+  writeAtomic(path.join(PROBLEMS_DIR, id, 'problem.json'), JSON.stringify({ title, timeLimit, memoryLimit, points: subtasks?.length ? basePoints ?? points : points, weights, subtasks, nextTest, hidden: hidden || undefined, statement }, null, 2));
 }
 
 export function addTest(id: string, input: string, output: string): void {

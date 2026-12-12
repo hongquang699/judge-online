@@ -3,7 +3,7 @@ import { ConfirmButton } from '@/components/ConfirmButton';
 import { ErrorNote } from '@/components/ui';
 import { listAttachments } from '@/lib/attachments';
 import { fmtTime } from '@/lib/format';
-import { listProblems } from '@/lib/problems';
+import { problemsFor } from '@/lib/problems';
 import { requireUser } from '@/lib/session';
 import { deleteAttachmentAction } from '../actions';
 
@@ -13,7 +13,7 @@ const fmtSize = (n: number) => n < 1024 ? `${n} B` : n < 1 << 20 ? `${Math.round
 
 export default async function AttachmentsPage({ searchParams }: PageProps<'/tai-lieu'>) {
   const user = await requireUser();
-  const files = listAttachments(), statements = listProblems().filter(p => p.file);
+  const files = listAttachments(), statements = problemsFor(user).filter(p => p.file);
   return (
     <>
       <h1>Tài liệu</h1>

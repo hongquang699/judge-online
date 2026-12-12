@@ -10,11 +10,14 @@ import zlib from 'node:zlib';
 process.env.ATTACHMENTS_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'judge-att-'));
 process.env.DB_FILE = path.join(os.tmpdir(), `judge-test-${Date.now()}.db`);
 process.env.OLLAMA_URL = 'http://127.0.0.1:9'; // không đụng Ollama thật trên máy
+// Đề mẫu riêng cho test: không phụ thuộc đề thật trong problems/
+process.env.PROBLEMS_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'judge-problems-'));
+fs.cpSync('tests/fixtures/problems', process.env.PROBLEMS_DIR, { recursive: true });
 const { judge, sameOutput } = await import('../lib/judge/local.ts');
 const { ensureAdmin, register, login, loginLocked, SESSION_MAX_AGE_MS, userByToken } = await import('../lib/auth.ts');
-const { db, clearSubmissions } = await import('../lib/db.ts');
+const { db, clearSubmissions, statusByProblem } = await import('../lib/db.ts');
 const { leaderboard } = await import('../lib/leaderboard.ts');
-const { saveProblem, addTest, deleteTest, deleteProblem, importTests, listProblems, validateProblem, loadProblem } = await import('../lib/problems.ts');
+const { saveProblem, addTest, deleteTest, deleteProblem, importTests, listProblems, problemFor, problemsFor, validateProblem, loadProblem } = await import('../lib/problems.ts');
 const { PROBLEMS_DIR } = await import('../lib/config.ts');
 const { applyResult, parseResult } = await import('../lib/judge/results.ts');
 const { groupResults, parseGroups, parseTests, rescore, resetForRejudge, resetSubmission, scoreOf } = await import('../lib/score.ts');
@@ -89,6 +92,30 @@ test('bảng xếp hạng', () => {
   ins.run(1, 'aplusb', 'cpp', '-', 'Đúng', 100, 500); // quản trị không xếp hạng
   assert.deepEqual(leaderboard().rows.map(r => [r.name, r.total, r.scores.aplusb, r.attempts, r.last]),
     [['Trần Thị C', 100, 100, 1, 2000], ['bob', 100, 100, 3, 3000]]);
+});
+
+test('trạng thái từng bài: từng đúng thì giữ đúng, chưa thì theo lần mới nhất', () => {
+  const ins = db.prepare("INSERT INTO submissions (user_id, problem, lang, code, verdict, created) VALUES (2, ?, 'cpp', '-', ?, 0)");
+  for (const [p, v] of [['st-a', 'Đúng'], ['st-a', 'Sai kết quả'], ['st-b', 'Sai kết quả'], ['st-b', 'Quá thời gian']]) ins.run(p, v);
+  const st = statusByProblem(2);
+  assert.deepEqual([st.get('st-a'), st.get('st-b'), st.get('st-c')], ['Đúng', 'Quá thời gian', undefined]);
+});
+
+test('ẩn bài: thí sinh không thấy, không tính xếp hạng, sửa test không làm hiện lại', () => {
+  const pid = 'zz-an', has = (list: { id: string }[]) => list.some(p => p.id === pid);
+  try {
+    saveProblem(pid, { title: 'x', timeLimit: 1000, memoryLimit: 256, statement: '', points: 100, weights: {}, hidden: true });
+    addTest(pid, '1', '1');
+    importTests(pid, [{ input: Buffer.from('2'), output: Buffer.from('2') }], true);
+    assert.equal(loadProblem(pid)!.hidden, true);
+    assert.equal(problemFor(pid, { is_admin: 0 }), null);
+    assert.ok(problemFor(pid, { is_admin: 1 }));
+    assert.deepEqual([has(problemsFor({ is_admin: 0 })), has(problemsFor({ is_admin: 1 })), has(leaderboard().problems)], [false, true, false]);
+    saveProblem(pid, { ...loadProblem(pid)!, hidden: false });
+    assert.ok(problemFor(pid, { is_admin: 0 }) && has(leaderboard().problems));
+  } finally {
+    fs.rmSync(path.join(PROBLEMS_DIR, pid), { recursive: true, force: true });
+  }
 });
 
 test('quản trị đề: tạo bài, thêm/xóa test, bài không có test không được chấm', async () => {

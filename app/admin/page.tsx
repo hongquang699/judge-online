@@ -21,6 +21,7 @@ export default async function HostPage({ searchParams }: PageProps<'/admin'>) {
   const pending = list("s.verdict IN ('Đang chờ', 'Đang chấm')", "s.verdict = 'Đang chờ', s.id"); // đang chấm trước, rồi theo thứ tự nộp
   const done = list("s.verdict NOT IN ('Đang chờ', 'Đang chấm')", 's.id DESC');
   const count = (v: string) => (db.prepare('SELECT COUNT(*) AS n FROM submissions WHERE verdict = ?').get(v) as { n: number }).n;
+  const { n: judged } = db.prepare("SELECT COUNT(*) AS n FROM submissions WHERE verdict NOT IN ('Đang chờ', 'Đang chấm')").get() as { n: number };
   const titles = Object.fromEntries(listProblems().map(p => [p.id, p.title]));
   const { rows } = leaderboard();
   const all = await machines(), main = all.find(m => !m.helper);
@@ -31,7 +32,7 @@ export default async function HostPage({ searchParams }: PageProps<'/admin'>) {
       <h1>Máy chủ</h1>
       {typeof ok === 'string' ? <p className="v ok" role="status">Xong: {ok}.</p> : null}
       {process.env.LAN_URL ? <p className="lan">Máy con mở: <strong>{process.env.LAN_URL}</strong></p> : null}
-      <p>Đang chấm <strong>{count('Đang chấm')}</strong> · Đang chờ <strong>{count('Đang chờ')}</strong> · Thí sinh <strong>{rows.length}</strong></p>
+      <p>Đã chấm <strong>{judged}</strong> · Đang chấm <strong>{count('Đang chấm')}</strong> · Đang chờ <strong>{count('Đang chờ')}</strong> · Thí sinh <strong>{rows.length}</strong></p>
       <h2>Máy chấm</h2>
       {all.length ? (
         <table>

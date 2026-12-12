@@ -5,11 +5,11 @@ export type Rank = { username: string; name: string; total: number; scores: Reco
 export type Board = { problems: { id: string; title: string; points: number }[]; rows: Rank[] };
 
 // Mỗi bài lấy lần nộp điểm cao nhất; tổng điểm giảm dần, hòa thì ai đạt tổng đó sớm hơn xếp trên.
-// Không tính quản trị viên và đề đã xóa.
-export function leaderboard(): Board {
-  const problems = listProblems().map(({ id, title, points }) => ({ id, title, points }));
+// Không tính đề đã xóa hoặc đang ẩn; quản trị viên chỉ tính khi withAdmins.
+export function leaderboard(withAdmins = false): Board {
+  const problems = listProblems().filter(p => !p.hidden).map(({ id, title, points }) => ({ id, title, points }));
   const ids = new Set(problems.map(p => p.id));
-  const users = db.prepare('SELECT id, username, name FROM users WHERE is_admin = 0').all() as { id: number; username: string; name: string }[];
+  const users = db.prepare(`SELECT id, username, name FROM users${withAdmins ? '' : ' WHERE is_admin = 0'}`).all() as { id: number; username: string; name: string }[];
   const rows = new Map<number, Rank>(users.map(u => [u.id, { username: u.username, name: u.name, total: 0, scores: {}, attempts: 0, last: null }]));
   const best = db.prepare(`
     SELECT s.user_id, s.problem, s.score, MIN(s.created) AS at, m.n FROM submissions s

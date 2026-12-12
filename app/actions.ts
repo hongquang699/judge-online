@@ -9,7 +9,7 @@ import * as auth from '@/lib/auth';
 import { clearSubmissions, db, type Submission } from '@/lib/db';
 import { dispatch } from '@/lib/judge';
 import { LANGS, langOfFile } from '@/lib/judge/languages';
-import { PROBLEM_ID, addTest, deleteProblem, deleteTest, listProblems, loadProblem, problemExists, saveProblem, validateProblem } from '@/lib/problems';
+import { PROBLEM_ID, addTest, deleteProblem, deleteTest, loadProblem, problemExists, problemFor, problemsFor, saveProblem, validateProblem } from '@/lib/problems';
 import { deleteAttachment } from '@/lib/attachments';
 import { parseGroups, rescore, resetForRejudge, resetSubmission } from '@/lib/score';
 import { createUsers, deleteUser, parseRoster, resetPassword, setRegistration, type Account } from '@/lib/users';
@@ -60,10 +60,10 @@ export async function submitAction(form: FormData) {
   let problem = str(form, 'problem');
   if (!problem && file instanceof File && file.size) { // tên file là mã bài, như Themis: APLUSB.cpp → aplusb
     const stem = file.name.replace(/\.[^.]*$/, '').toLowerCase();
-    problem = listProblems().find(p => p.id === stem)?.id ?? '';
+    problem = problemsFor(user).find(p => p.id === stem)?.id ?? '';
     if (!problem) redirect(withError('/', `Không có bài "${stem}". Đặt tên file theo mã bài hoặc chọn bài.`));
   }
-  if (!loadProblem(problem)) redirect(withError('/', 'Chưa chọn bài hoặc chưa chọn file.'));
+  if (!problemFor(problem, user)) redirect(withError('/', 'Chưa chọn bài hoặc chưa chọn file.'));
   // Về đúng trang đang nộp để code trong khung soạn còn nguyên.
   const fail: (error: string) => never = error => redirect(str(form, 'page') === 'problem' ? withError(`/problem/${problem}`, error) : withError('/', error, { bai: problem }));
   let lang = str(form, 'lang'), code = str(form, 'code');
@@ -119,6 +119,13 @@ export async function updateProblemAction(form: FormData) {
   saveProblem(id, { ...old, ...meta });
   rescore(id);
   redirect(`/admin/problem/${id}`);
+}
+
+export async function setHiddenAction(form: FormData) {
+  await requireAdmin();
+  const id = str(form, 'id'), p = loadProblem(id);
+  if (p) saveProblem(id, { ...p, hidden: str(form, 'hidden') === '1' });
+  redirect('/admin/problems');
 }
 
 export async function addTestAction(form: FormData) {
