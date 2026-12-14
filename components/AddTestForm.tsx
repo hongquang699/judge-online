@@ -7,8 +7,8 @@ export function AddTestForm({ problem }: { problem: Problem }) {
       <h2>Thêm test</h2>
       <form action={addTestAction} className="card form">
         <input type="hidden" name="id" value={problem.id} />
-        <label>Input<textarea name="input" rows={6} spellCheck={false} /></label>
-        <label>Output đúng<textarea name="output" rows={6} spellCheck={false} required /></label>
+        <div className="trio"><label>Input<textarea name="input" rows={6} spellCheck={false} /></label>
+        <label>Output đúng<textarea name="output" rows={6} spellCheck={false} required /></label></div>
         <button>Thêm test</button>
       </form>
     </>

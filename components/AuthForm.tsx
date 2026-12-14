@@ -9,7 +9,7 @@ export function AuthForm({ action, label, isRegister, error, username, name }: {
   name?: string | string[];
 }) {
   return (
-    <>
+    <div className="narrow">
       <h1>{label}</h1>
       <ErrorNote error={error} />
       <form action={action} className="card form">
@@ -19,15 +19,17 @@ export function AuthForm({ action, label, isRegister, error, username, name }: {
           </label>
         ) : null}
         <label>Tên đăng nhập
+          {isRegister ? <small>3 đến 20 ký tự: chữ không dấu, số hoặc _</small> : null}
           <input name="username" defaultValue={typeof username === 'string' ? username : ''} required autoComplete="username"
             pattern={isRegister ? '[a-zA-Z0-9_]{3,20}' : undefined} />
         </label>
         <label>Mật khẩu
+          {isRegister ? <small>Ít nhất 6 ký tự</small> : null}
           <input name="password" type="password" required autoComplete={isRegister ? 'new-password' : 'current-password'}
             minLength={isRegister ? 6 : undefined} maxLength={100} />
         </label>
         <button>{label}</button>
       </form>
-    </>
+    </div>
   );
 }

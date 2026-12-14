@@ -26,16 +26,23 @@ export default async function SubmissionsPage({ searchParams }: PageProps<'/subm
   return (
     <>
       <AutoRefresh when={rows.some(r => isPending(r.verdict))} />
-      <h1>Bài đã nộp</h1>
-      <p><Link href={`/submissions${q && `?${q}`}`}>Tất cả</Link> · <Link href={`/submissions?mine=1${q && `&${q}`}`}>Của tôi</Link></p>
-      <form method="get" className="filter">
-        {mine ? <input type="hidden" name="mine" value="1" /> : null}
-        <select name="bai" defaultValue={bai ?? ''} aria-label="Lọc theo bài">
-          <option value="">Mọi bài</option>
-          {problems.map(p => <option key={p.id} value={p.id}>{p.title}</option>)}
-        </select>
-        <button type="submit">Lọc</button>
-      </form>
+      <div className="head">
+        <h1>Bài đã nộp</h1>
+        <div className="row">
+          <nav className="tabs" aria-label="Người nộp">
+            <Link href={`/submissions${q && `?${q}`}`} aria-current={mine ? undefined : 'page'}>Tất cả</Link>
+            <Link href={`/submissions?mine=1${q && `&${q}`}`} aria-current={mine ? 'page' : undefined}>Của tôi</Link>
+          </nav>
+          <form method="get" className="filter">
+            {mine ? <input type="hidden" name="mine" value="1" /> : null}
+            <select name="bai" defaultValue={bai ?? ''} aria-label="Lọc theo bài">
+              <option value="">Mọi bài</option>
+              {problems.map(p => <option key={p.id} value={p.id}>{p.title}</option>)}
+            </select>
+            <button type="submit" className="second">Lọc</button>
+          </form>
+        </div>
+      </div>
       <SubmissionsTable rows={rows} titles={titles} />
     </>
   );

@@ -5,7 +5,7 @@ import { ConfirmButton } from './ConfirmButton';
 export function DeleteProblemForm({ problem }: { problem: Problem }) {
   return (
     <>
-      <h2>Xóa đề</h2>
+      <h2 id="xoa">Xóa đề</h2>
       <p className="muted">Đề được chuyển vào thư mục problems/.da-xoa trên máy chủ; bài đã nộp không còn tính vào xếp hạng.</p>
       <form action={deleteProblemAction}>
         <input type="hidden" name="id" value={problem.id} />

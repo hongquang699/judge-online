@@ -10,7 +10,7 @@ export default async function NewProblemPage({ searchParams }: PageProps<'/admin
   if (denied) return denied;
   return (
     <>
-      <h1>Tạo bài mới</h1>
+      <div className="head"><h1>Tạo bài mới</h1></div>
       <ErrorNote error={(await searchParams).error} />
       <ProblemForm />
     </>

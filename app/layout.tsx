@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { NavLinks } from '@/components/NavLinks';
 import { registrationOpen } from '@/lib/auth/register';
 import { currentUser } from '@/lib/session';
 import { logoutAction } from './actions/account';
@@ -10,18 +11,12 @@ export const metadata: Metadata = { title: { default: 'Judge Online', template: 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const user = await currentUser();
   return (
-    <html lang="vi">
+    <html lang="vi" data-scroll-behavior="smooth">
       <body>
-        <header>
+        <header className="top">
+          <a className="skip" href="#noi-dung">Tới nội dung chính</a>
           <Link className="brand" href="/">Judge Online</Link>
-          <nav>
-            <Link href="/">Nộp bài</Link>
-            <Link href="/admin/problems">Đề bài</Link>
-            <Link href="/submissions">Bài đã nộp</Link>
-            <Link href="/tai-lieu">Tài liệu</Link>
-            <Link href="/leaderboard">Xếp hạng</Link>
-            {user?.is_admin ? <><Link href="/admin">Máy chủ</Link><Link href="/admin/thi-sinh">Thí sinh</Link><Link href="/admin/cham-loat">Chấm hàng loạt</Link></> : null}
-          </nav>
+          {user ? <NavLinks admin={!!user.is_admin} /> : null}
           <div className="me">
             {user ? (
               <>
@@ -36,7 +31,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             )}
           </div>
         </header>
-        <main>{children}</main>
+        <main id="noi-dung" tabIndex={-1}>{children}</main>
       </body>
     </html>
   );

@@ -7,6 +7,6 @@ export const metadata: Metadata = { title: 'Đăng ký' };
 
 export default async function RegisterPage({ searchParams }: PageProps<'/register'>) {
   const { error, username, name } = await searchParams;
-  if (!registrationOpen()) return <><h1>Đăng ký</h1><p>Máy chủ đã tắt tự đăng ký, hãy xin tài khoản từ người quản lý.</p></>;
+  if (!registrationOpen()) return <div className="narrow"><h1>Đăng ký</h1><p>Máy chủ đã tắt tự đăng ký, hãy xin tài khoản từ người quản lý.</p></div>;
   return <AuthForm action={registerAction} label="Đăng ký" isRegister error={error} username={username} name={name} />;
 }

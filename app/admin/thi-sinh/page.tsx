@@ -19,22 +19,24 @@ export default async function UsersPage() {
   const open = registrationOpen();
   return (
     <>
-      <h1>Thí sinh</h1>
-      <form action={setRegistrationAction}>
-        <input type="hidden" name="open" value={open ? '0' : '1'} />
-        <p>Tự đăng ký: <strong>{open ? 'đang bật' : 'đang tắt'}</strong></p>
-        <button>{open ? 'Tắt tự đăng ký' : 'Bật tự đăng ký'}</button>
-      </form>
+      <div className="head">
+        <h1>Thí sinh</h1>
+        <form action={setRegistrationAction} className="row">
+          <input type="hidden" name="open" value={open ? '0' : '1'} />
+          <span>Tự đăng ký: <strong>{open ? 'đang bật' : 'đang tắt'}</strong></span>
+          <button className="second">{open ? 'Tắt tự đăng ký' : 'Bật tự đăng ký'}</button>
+        </form>
+      </div>
       <h2>Nhập danh sách</h2>
       <RosterForm />
       <h2>Danh sách ({users.length})</h2>
       {users.length ? (
-        <table>
-          <thead><tr><th>Họ tên</th><th>Tên đăng nhập</th><th>Lần nộp</th><th>Tổng điểm</th><th></th><th></th></tr></thead>
+        <div className="scroll"><table>
+          <thead><tr><th>Họ tên</th><th>Tên đăng nhập</th><th className="n">Lần nộp</th><th className="n">Tổng điểm</th><th colSpan={2}><span className="sr">Thao tác</span></th></tr></thead>
           <tbody>
             {users.map(u => (
               <tr key={u.id}>
-                <td>{u.name}</td><td>{u.username}</td><td>{board.get(u.username)?.attempts ?? 0}</td><td>{fmtScore(board.get(u.username)?.total ?? 0)}</td>
+                <td className="name">{u.name}</td><td>{u.username}</td><td className="n">{board.get(u.username)?.attempts ?? 0}</td><td className="n">{fmtScore(board.get(u.username)?.total ?? 0)}</td>
                 <td><ResetPassword id={u.id} name={u.name} /></td>
                 <td>
                   <form action={deleteUserAction}>
@@ -45,7 +47,7 @@ export default async function UsersPage() {
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       ) : <p className="muted">Chưa có thí sinh.</p>}
     </>
   );

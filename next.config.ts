@@ -18,6 +18,9 @@ const config: NextConfig = {
         { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
         { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
       ],
+    }, {
+      source: '/problem/:id/file', // trang đề nhúng file PDF bằng iframe cùng trang web
+      headers: [{ key: 'X-Frame-Options', value: 'SAMEORIGIN' }],
     }];
   },
 };

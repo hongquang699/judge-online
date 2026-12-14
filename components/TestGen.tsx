@@ -22,7 +22,7 @@ export async function TestGenSection({ problem, token, error, ok }: { problem: P
         AI chạy trên máy chủ chỉ viết chương trình sinh <strong>input</strong>. <strong>Output</strong> luôn do lời giải mẫu của bạn chạy ra trên máy chấm,
         nên lời giải mẫu phải đúng. Đọc lại chương trình, bấm &quot;Tạo thử&quot; để xem trước, rồi mới lưu thành test.
       </p>
-      <form action={setAiAction} style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', flexWrap: 'wrap' }}>
+      <form action={setAiAction} className="row" style={{ marginBottom: 16 }}>
         <input type="hidden" name="id" value={problem.id} />
         <input type="hidden" name="on" value={ai ? '0' : '1'} />
         <span>AI ({OLLAMA_MODEL}): <strong>{ai ? 'đang bật' : 'đang tắt'}</strong> · {
@@ -30,29 +30,29 @@ export async function TestGenSection({ problem, token, error, ok }: { problem: P
         }</span>
         <PendingButton formAction={setAiAction} pendingText={ai ? 'Đang tắt…' : 'Đang bật…'}>{ai ? 'Tắt AI' : 'Bật AI'}</PendingButton>
       </form>
-      {error ? <pre className="error" role="alert">{error}</pre> : null}
-      {ok ? <p className="v ok" role="status">{ok}.</p> : null}
+      {error ? <pre className="note bad" role="alert">{error}</pre> : null}
+      {ok ? <p className="note" role="status">{ok}.</p> : null}
       <form className="card form">
         <input type="hidden" name="id" value={problem.id} />
         <label>Ngôn ngữ lời giải mẫu
           <select name="lang" defaultValue={s.lang}>{Object.entries(LANGS).map(([k, l]) => <option key={k} value={k}>{l.name}</option>)}</select>
         </label>
         <label>Lời giải mẫu<textarea name="code" rows={10} spellCheck={false} defaultValue={s.code} /></label>
-        <label>Chương trình sinh input (Python 3: in một input ra màn hình, tham số lấy từ sys.argv)
+        <label>Chương trình sinh input<small>Python 3: in một input ra màn hình, tham số lấy từ sys.argv</small>
           <textarea name="gen" rows={12} spellCheck={false} defaultValue={s.gen} />
         </label>
-        <label>Tham số, mỗi dòng một test (tối đa {MAX_GEN_TESTS} dòng)<textarea name="args" rows={6} spellCheck={false} defaultValue={s.args} /></label>
-        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+        <label>Tham số<small>Mỗi dòng một test, tối đa {MAX_GEN_TESTS} dòng</small><textarea name="args" rows={6} spellCheck={false} defaultValue={s.args} /></label>
+        <div className="row">
           {ai ? <PendingButton formAction={suggestGenAction} pendingText="AI đang viết, có thể mất vài phút…">Nhờ AI viết chương trình sinh input</PendingButton> : null}
           <PendingButton formAction={runGenAction} pendingText="Đang gửi…">Tạo thử</PendingButton>
         </div>
       </form>
-      {r === null ? <p className="error">Không còn kết quả lần tạo này (quá 1 giờ hoặc máy chủ đã khởi động lại), hãy bấm &quot;Tạo thử&quot; lại.</p>
+      {r === null ? <p className="note bad" style={{ marginTop: 16 }}>Không còn kết quả lần tạo này (quá 1 giờ hoặc máy chủ đã khởi động lại), hãy bấm &quot;Tạo thử&quot; lại.</p>
         : r === 'pending' ? <><LiveRefresh /><p role="status">Máy chấm đang sinh test…</p></>
-        : r && 'error' in r ? <pre className="error" role="alert">{r.error}</pre>
+        : r && 'error' in r ? <pre className="note bad" role="alert">{r.error}</pre>
         : r ? (
           <>
-            <table>
+            <div className="scroll"><table>
               <thead><tr><th>#</th><th>Input</th><th>Output</th><th>Lời giải mẫu chạy</th></tr></thead>
               <tbody>
                 {r.tests.map((t, i) => (
@@ -64,12 +64,12 @@ export async function TestGenSection({ problem, token, error, ok }: { problem: P
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
             <form action={saveGenAction} className="card form">
               <input type="hidden" name="id" value={problem.id} />
               <input type="hidden" name="gen" value={token} />
               <label className="check"><input type="checkbox" name="replace" value="1" defaultChecked /> Xóa bộ test cũ trước khi thêm</label>
-              <button>Lưu {r.tests.length} test này</button>
+              <button className="second">Lưu {r.tests.length} test này</button>
             </form>
           </>
         ) : null}

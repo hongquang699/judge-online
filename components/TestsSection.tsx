@@ -18,8 +18,8 @@ export function TestsSection({ problem }: { problem: Problem }) {
     <>
       <h2 id="tests">Test ({problem.tests.length})</h2>
       {problem.tests.length ? (
-        <table>
-          <thead><tr><th>#</th><th>Input</th><th>Output</th><th>Nhóm</th><th>Trọng số</th><th></th></tr></thead>
+        <div className="scroll"><table>
+          <thead><tr><th>#</th><th>Input</th><th>Output</th><th>Nhóm</th><th>Trọng số</th><th><span className="sr">Thao tác</span></th></tr></thead>
           <tbody>
             {problem.tests.map(t => {
               const out = preview(t.output);
@@ -45,8 +45,8 @@ export function TestsSection({ problem }: { problem: Problem }) {
               );
             })}
           </tbody>
-        </table>
-      ) : <p className="error">Bài chưa có test nào, bài nộp sẽ không được chấm.</p>}
+        </table></div>
+      ) : <p className="note bad">Bài chưa có test nào, bài nộp sẽ không được chấm.</p>}
       {problem.tests.length ? <ScoringForm problem={problem} /> : null}
       <AddTestForm problem={problem} />
     </>
