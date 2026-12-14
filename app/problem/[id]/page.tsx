@@ -1,9 +1,9 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { SubmitForm } from '@/components/SubmitForm';
-import { ErrorNote } from '@/components/ui';
+import { ErrorNote } from '@/components/ErrorNote';
 import { LANGS } from '@/lib/judge/languages';
-import { problemFor } from '@/lib/problems';
+import { problemFor } from '@/lib/problems/access';
 import { requireUser } from '@/lib/session';
 
 export async function generateMetadata({ params }: PageProps<'/problem/[id]'>): Promise<Metadata> {

@@ -1,11 +1,11 @@
 // Chấm hàng loạt kiểu Themis: zip bài làm, mỗi thí sinh một thư mục, mỗi bài một file đặt tên theo mã bài (ts01/APLUSB.cpp).
 import { randomInt } from 'node:crypto';
-import { checkUsername } from './auth.ts';
+import { checkUsername } from './auth/rules.ts';
 import { db, type Submission } from './db.ts';
 import { LANGS, langOfFile } from './judge/languages.ts';
-import { listProblems } from './problems.ts';
-import { entries } from './testzip.ts';
-import { createUsers } from './users.ts';
+import { listProblems } from './problems/load.ts';
+import { entries } from './zip.ts';
+import { createUsers } from './users/create.ts';
 
 export type Work = { user: string; problem: string; lang: string; code: string };
 

@@ -1,5 +1,8 @@
 // Tải file đề và bộ test (.zip). Là route riêng chứ không phải Server Action: kiểm tra quyền trước khi đọc file lớn vào bộ nhớ.
-import { importTests, loadProblem, saveStatementFile, STATEMENT_TYPES } from '@/lib/problems';
+import { importTests } from '@/lib/problems/tests';
+import { loadProblem } from '@/lib/problems/load';
+import { saveStatementFile } from '@/lib/problems/statement';
+import { STATEMENT_TYPES } from '@/lib/problems/types';
 import { readTestZip } from '@/lib/testzip';
 import { denyUpload, seeOther } from '@/lib/upload';
 

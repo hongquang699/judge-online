@@ -3,7 +3,7 @@ import { runGenAction, saveGenAction, setAiAction, suggestGenAction } from '@/ap
 import { OLLAMA_MODEL, aiEnabled, aiLoaded } from '@/lib/testgen/ai';
 import { genResult } from '@/lib/judge';
 import { LANGS } from '@/lib/judge/languages';
-import type { Problem } from '@/lib/problems';
+import type { Problem } from '@/lib/problems/types';
 import { GEN_TOKEN, MAX_GEN_TESTS, loadGenSetup } from '@/lib/testgen/setup';
 import { LiveRefresh } from './LiveRefresh';
 import { PendingButton } from './PendingButton';

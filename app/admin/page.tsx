@@ -2,14 +2,15 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ConfirmButton } from '@/components/ConfirmButton';
 import { LiveRefresh } from '@/components/LiveRefresh';
-import { resetContestAction } from '../actions';
-import { adminGate } from '@/components/admin';
-import { SubmissionsTable } from '@/components/ui';
-import { ROW, db, type Submission } from '@/lib/db';
+import { resetContestAction } from '../actions/submission';
+import { adminGate } from '@/components/adminGate';
+import { SubmissionsTable } from '@/components/SubmissionsTable';
+import { ROW } from '@/lib/submissions';
+import { db, type Submission } from '@/lib/db';
 import { fmtScore } from '@/lib/format';
 import { leaderboard } from '@/lib/leaderboard';
 import { machines } from '@/lib/judge';
-import { listProblems } from '@/lib/problems';
+import { listProblems } from '@/lib/problems/load';
 
 export const metadata: Metadata = { title: 'Máy chủ' };
 

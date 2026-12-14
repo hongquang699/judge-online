@@ -1,4 +1,4 @@
-// Ngôn ngữ hỗ trợ. Worker Rust có bảng tương ứng trong worker/src/main.rs.
+// Ngôn ngữ hỗ trợ. Worker Rust có bảng tương ứng trong worker/src/languages.rs.
 // timeFactor: hệ số nhân giới hạn thời gian (worker Rust dùng cùng giá trị).
 export type Lang = { name: string; file: string; compile: [string, string[]] | null; run: [string | null, string[]]; timeFactor?: number };
 

@@ -1,12 +1,14 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { deleteSubmissionAction, rejudgeSubmissionAction } from '@/app/actions';
+import { deleteSubmissionAction } from '@/app/actions/submission';
+import { rejudgeSubmissionAction } from '@/app/actions/rejudge';
 import { ConfirmButton } from '@/components/ConfirmButton';
 import { SubmissionDetail } from '@/components/SubmissionDetail';
-import { AutoRefresh, SubmissionsTable } from '@/components/ui';
-import { getSubmission } from '@/lib/db';
+import { AutoRefresh } from '@/components/AutoRefresh';
+import { SubmissionsTable } from '@/components/SubmissionsTable';
+import { getSubmission } from '@/lib/submissions';
 import { isPending } from '@/lib/format';
-import { loadProblem } from '@/lib/problems';
+import { loadProblem } from '@/lib/problems/load';
 import { requireUser } from '@/lib/session';
 
 export async function generateMetadata({ params }: PageProps<'/submission/[id]'>): Promise<Metadata> {

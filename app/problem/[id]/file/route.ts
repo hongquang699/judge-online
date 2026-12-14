@@ -2,7 +2,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { PROBLEMS_DIR } from '@/lib/config';
-import { problemFor, STATEMENT_TYPES } from '@/lib/problems';
+import { problemFor } from '@/lib/problems/access';
+import { STATEMENT_TYPES } from '@/lib/problems/types';
 import { currentUser } from '@/lib/session';
 
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {

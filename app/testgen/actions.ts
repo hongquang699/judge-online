@@ -2,16 +2,14 @@
 // Sinh test: AI viết chương trình sinh input, máy chấm chạy nó rồi chạy lời giải mẫu ra output (xem lib/testgen/).
 import { redirect } from 'next/navigation';
 import { genResult, startGen } from '@/lib/judge';
-import { importTests, loadProblem } from '@/lib/problems';
-import { rescore } from '@/lib/score';
+import { importTests } from '@/lib/problems/tests';
+import { loadProblem } from '@/lib/problems/load';
+import { rescore } from '@/lib/score/rescore';
 import { requireAdmin } from '@/lib/session';
-import { setAi, suggestGenerator } from '@/lib/testgen/ai';
+import { setAi } from '@/lib/testgen/ai';
+import { suggestGenerator } from '@/lib/testgen/suggest';
 import { GEN_TOKEN, checkGenSetup, newGenToken, saveGenSetup, type GenSetup } from '@/lib/testgen/setup';
-
-const str = (f: FormData, k: string) => {
-  const v = f.get(k);
-  return typeof v === 'string' ? v : '';
-};
+import { str } from '../actions/form';
 
 const genSetup = (form: FormData): GenSetup => ({ lang: str(form, 'lang'), code: str(form, 'code'), gen: str(form, 'gen'), args: str(form, 'args') });
 const genPage = (id: string, q: Record<string, string>) => `/admin/problem/${id}?${new URLSearchParams(q)}#sinh-test`;

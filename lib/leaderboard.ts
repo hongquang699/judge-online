@@ -1,5 +1,5 @@
 import { db } from './db.ts';
-import { listProblems } from './problems.ts';
+import { listProblems } from './problems/load.ts';
 
 export type Rank = { username: string; name: string; total: number; scores: Record<string, number>; attempts: number; last: number | null };
 export type Board = { problems: { id: string; title: string; points: number }[]; rows: Rank[] };

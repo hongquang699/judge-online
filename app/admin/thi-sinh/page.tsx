@@ -1,12 +1,13 @@
 import type { Metadata } from 'next';
 import { ConfirmButton } from '@/components/ConfirmButton';
-import { ResetPassword, RosterForm } from '@/components/Roster';
-import { adminGate } from '@/components/admin';
-import { registrationOpen } from '@/lib/auth';
+import { ResetPassword } from '@/components/ResetPassword';
+import { RosterForm } from '@/components/RosterForm';
+import { adminGate } from '@/components/adminGate';
+import { registrationOpen } from '@/lib/auth/register';
 import { db } from '@/lib/db';
 import { fmtScore } from '@/lib/format';
 import { leaderboard } from '@/lib/leaderboard';
-import { deleteUserAction, setRegistrationAction } from '../../actions';
+import { deleteUserAction, setRegistrationAction } from '../../actions/contestant';
 
 export const metadata: Metadata = { title: 'Thí sinh' };
 

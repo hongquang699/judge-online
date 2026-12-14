@@ -1,7 +1,7 @@
 // Phiên đăng nhập qua cookie `sid` (chỉ dùng trong Server Components / Server Actions).
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { userByToken } from './auth.ts';
+import { userByToken } from './auth/token.ts';
 import type { User } from './db.ts';
 
 export const SESSION_COOKIE = 'sid';

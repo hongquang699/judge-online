@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { WORK_DIR } from '../config.ts';
 import { LANGS } from '../judge/languages.ts';
-import { runProc, runThemis, type Proc } from '../judge/local.ts';
+import { runProc, runThemis, type Proc } from '../judge/run.ts';
 import type { GenJob, GenResult, GenTest } from './setup.ts';
 
 export async function generate(job: GenJob): Promise<GenResult> {

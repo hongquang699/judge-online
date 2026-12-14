@@ -1,9 +1,12 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { AutoRefresh, SubmissionsTable } from '@/components/ui';
-import { ROW, db, type Submission } from '@/lib/db';
+import { AutoRefresh } from '@/components/AutoRefresh';
+import { SubmissionsTable } from '@/components/SubmissionsTable';
+import { ROW } from '@/lib/submissions';
+import { db, type Submission } from '@/lib/db';
 import { isPending } from '@/lib/format';
-import { listProblems, problemsFor } from '@/lib/problems';
+import { listProblems } from '@/lib/problems/load';
+import { problemsFor } from '@/lib/problems/access';
 import { requireUser } from '@/lib/session';
 
 export const metadata: Metadata = { title: 'Bài đã nộp' };

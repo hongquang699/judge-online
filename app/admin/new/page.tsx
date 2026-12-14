@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
-import { ProblemForm, adminGate } from '@/components/admin';
-import { ErrorNote } from '@/components/ui';
+import { ProblemForm } from '@/components/ProblemForm';
+import { adminGate } from '@/components/adminGate';
+import { ErrorNote } from '@/components/ErrorNote';
 
 export const metadata: Metadata = { title: 'Tạo bài mới' };
 

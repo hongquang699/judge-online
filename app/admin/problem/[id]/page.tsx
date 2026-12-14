@@ -1,10 +1,15 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { DeleteProblemForm, ProblemForm, RejudgeForm, TestsSection, UploadForm, adminGate } from '@/components/admin';
+import { DeleteProblemForm } from '@/components/DeleteProblemForm';
+import { ProblemForm } from '@/components/ProblemForm';
+import { RejudgeForm } from '@/components/RejudgeForm';
+import { TestsSection } from '@/components/TestsSection';
+import { UploadForm } from '@/components/UploadForm';
+import { adminGate } from '@/components/adminGate';
 import { TestGenSection } from '@/components/TestGen';
-import { ErrorNote } from '@/components/ui';
-import { loadProblem } from '@/lib/problems';
+import { ErrorNote } from '@/components/ErrorNote';
+import { loadProblem } from '@/lib/problems/load';
 
 export async function generateMetadata({ params }: PageProps<'/admin/problem/[id]'>): Promise<Metadata> {
   return { title: `Sửa: ${loadProblem((await params).id)?.title ?? 'không tìm thấy'}` };

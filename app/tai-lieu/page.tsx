@@ -1,11 +1,11 @@
 import type { Metadata } from 'next';
 import { ConfirmButton } from '@/components/ConfirmButton';
-import { ErrorNote } from '@/components/ui';
+import { ErrorNote } from '@/components/ErrorNote';
 import { listAttachments } from '@/lib/attachments';
 import { fmtTime } from '@/lib/format';
-import { problemsFor } from '@/lib/problems';
+import { problemsFor } from '@/lib/problems/access';
 import { requireUser } from '@/lib/session';
-import { deleteAttachmentAction } from '../actions';
+import { deleteAttachmentAction } from '../actions/attachment';
 
 export const metadata: Metadata = { title: 'Tài liệu' };
 

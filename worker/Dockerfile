@@ -12,10 +12,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends gcc g++ fp-comp
 # JDK Temurin tự chứa (conf nằm trong thư mục JDK, không cần /etc — sandbox không mount /etc).
 COPY --from=eclipse-temurin:21-jdk /opt/java/openjdk /usr/local/jdk
 ADD --checksum=sha256:70683174e7e4d99a5ee46d47aa4fa2d12fc85631443181a12a2e5023152397f0 https://raw.githubusercontent.com/MikeMirzayanov/testlib/4f3df1d02ff0d5c8c29195b3c7dbec6db45118df/testlib.h /opt/testlib/testlib.h
-# Tăng tốc biên dịch: PCH cho bits/stdc++.h và kho lớp cho javac. Cờ đọc từ main.rs vì lệch cờ là GCC/JVM bỏ qua âm thầm;
+# Tăng tốc biên dịch: PCH cho bits/stdc++.h và kho lớp cho javac. Cờ đọc từ languages.rs vì lệch cờ là GCC/JVM bỏ qua âm thầm;
 # hai lệnh grep -q làm build dừng nếu không dùng được.
-RUN --mount=type=bind,source=src/main.rs,target=/main.rs set -e; mkdir /t; cd /t; \
-    cmd() { sed -n "s/^const $1:.*&\[\"\(.*\)\"\];.*/\1/p" /main.rs | sed 's/", "/ /g'; }; \
+RUN --mount=type=bind,source=src/languages.rs,target=/languages.rs set -e; mkdir /t; cd /t; \
+    cmd() { sed -n "s/^const $1:.*&\[\"\(.*\)\"\];.*/\1/p" /languages.rs | sed 's/", "/ /g'; }; \
     CXX="$(cmd CPP_COMPILE | sed 's/ -o main main.cpp$//')"; JAVAC="$(cmd JAVA_COMPILE)"; \
     H=$(echo /usr/include/x86_64-linux-gnu/c++/*/bits/stdc++.h); $CXX -x c++-header -o "$H.gch" "$H"; \
     echo '#include <bits/stdc++.h>' > a.cpp; $CXX -H -c a.cpp 2>&1 | grep -q '^! .*stdc++.h.gch'; \

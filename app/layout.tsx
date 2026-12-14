@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { registrationOpen } from '@/lib/auth';
+import { registrationOpen } from '@/lib/auth/register';
 import { currentUser } from '@/lib/session';
-import { logoutAction } from './actions';
+import { logoutAction } from './actions/account';
 import './globals.css';
 
 export const metadata: Metadata = { title: { default: 'Judge Online', template: '%s · Judge Online' } };

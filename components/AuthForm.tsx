@@ -1,4 +1,4 @@
-import { ErrorNote } from './ui';
+import { ErrorNote } from './ErrorNote';
 
 export function AuthForm({ action, label, isRegister, error, username, name }: {
   action: (f: FormData) => Promise<void>;

@@ -1,4 +1,4 @@
-import { submitAction } from '@/app/actions';
+import { submitAction } from '@/app/actions/submit';
 import { LANGS } from '@/lib/judge/languages';
 import { CodeEditor } from './CodeEditor';
 

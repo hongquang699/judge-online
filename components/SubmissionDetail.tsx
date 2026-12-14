@@ -1,8 +1,9 @@
 import type { Submission, User } from '@/lib/db';
 import { fmtMemory, fmtScore, isPending } from '@/lib/format';
-import type { Problem } from '@/lib/problems';
-import { groupResults, parseTests } from '@/lib/score';
-import { Verdict } from './ui';
+import type { Problem } from '@/lib/problems/types';
+import { groupResults } from '@/lib/score/groups';
+import { parseTests } from '@/lib/score/results';
+import { Verdict } from './Verdict';
 
 /** Điểm, kết quả từng câu, chi tiết và code của một bài nộp. */
 export function SubmissionDetail({ s, user, problem }: { s: Submission; user: User; problem?: Problem | null }) {

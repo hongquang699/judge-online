@@ -1,10 +1,14 @@
 import Link from 'next/link';
 import { SubmissionDetail } from '@/components/SubmissionDetail';
 import { SubmitForm } from '@/components/SubmitForm';
-import { AutoRefresh, ErrorNote, StatusMark, Verdict } from '@/components/ui';
-import { db, statusByProblem, type Submission } from '@/lib/db';
+import { AutoRefresh } from '@/components/AutoRefresh';
+import { ErrorNote } from '@/components/ErrorNote';
+import { StatusMark } from '@/components/StatusMark';
+import { Verdict } from '@/components/Verdict';
+import { db, type Submission } from '@/lib/db';
+import { statusByProblem } from '@/lib/submissions';
 import { fmtScore, fmtTime, isPending } from '@/lib/format';
-import { problemsFor } from '@/lib/problems';
+import { problemsFor } from '@/lib/problems/access';
 import { requireUser } from '@/lib/session';
 
 // Nộp bài: trái là danh sách bài kèm điểm cao nhất; phải là form, khung code và lần nộp mới nhất của bài đang chọn.

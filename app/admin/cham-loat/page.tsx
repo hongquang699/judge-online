@@ -1,10 +1,10 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { adminGate } from '@/components/admin';
-import { ErrorNote } from '@/components/ui';
+import { adminGate } from '@/components/adminGate';
+import { ErrorNote } from '@/components/ErrorNote';
 import { LiveRefresh } from '@/components/LiveRefresh';
 import { db } from '@/lib/db';
-import { listProblems } from '@/lib/problems';
+import { listProblems } from '@/lib/problems/load';
 
 export const metadata: Metadata = { title: 'Chấm hàng loạt' };
 

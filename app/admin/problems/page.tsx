@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { setHiddenAction } from '@/app/actions';
-import { AutoRefresh, StatusMark } from '@/components/ui';
-import { statusByProblem } from '@/lib/db';
+import { setHiddenAction } from '@/app/actions/problem';
+import { AutoRefresh } from '@/components/AutoRefresh';
+import { StatusMark } from '@/components/StatusMark';
+import { statusByProblem } from '@/lib/submissions';
 import { isPending } from '@/lib/format';
-import { problemsFor } from '@/lib/problems';
+import { problemsFor } from '@/lib/problems/access';
 import { requireUser } from '@/lib/session';
 
 export const metadata: Metadata = { title: 'Đề bài' };
