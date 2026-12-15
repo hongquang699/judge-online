@@ -42,7 +42,11 @@ try {
     }
 
     $password = Get-AdminPassword
-    $urls = @(Get-LanAddress | ForEach-Object { "http://${_}:3000" })
+    # Cổng web lấy từ WEB_PORT trong .env (docker compose cũng đọc biến này), mặc định 3000.
+    $envFile = Join-Path $PSScriptRoot '.env'
+    $port = (@(if (Test-Path $envFile) { [IO.File]::ReadAllLines($envFile) }) | Where-Object { $_ -match '^WEB_PORT=\d+$' } | Select-Object -First 1) -replace '^WEB_PORT=', ''
+    if (-not $port) { $port = '3000' }
+    $urls = @(Get-LanAddress | ForEach-Object { "http://${_}:$port" })
     $env:LAN_URL = $urls -join '  hoặc  '
     Write-Host 'Đang bật máy chấm...'
     # Dựng lại nếu mã đã đổi; không có mạng thì dùng bản đã dựng.
@@ -52,7 +56,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Không bật được máy chấm.' }
     $until = (Get-Date).AddMinutes(1)
     while ($true) {
-        try { Invoke-WebRequest http://localhost:3000/login -UseBasicParsing -TimeoutSec 5 | Out-Null; break } catch {
+        try { Invoke-WebRequest "http://localhost:$port/login" -UseBasicParsing -TimeoutSec 5 | Out-Null; break } catch {
             if ((Get-Date) -gt $until) { throw 'Trang web không lên.' }
             Start-Sleep 1
         }
@@ -69,7 +73,7 @@ try {
     Add-Type -Namespace Judge -Name Power -MemberDefinition '[DllImport("kernel32.dll")] public static extern uint SetThreadExecutionState(uint f);'
     [Judge.Power]::SetThreadExecutionState([uint32]2147483649) | Out-Null
 
-    try { Start-Process msedge '--app=http://localhost:3000/admin' } catch { Start-Process 'http://localhost:3000/admin' }
+    try { Start-Process msedge "--app=http://localhost:$port/admin" } catch { Start-Process "http://localhost:$port/admin" }
     $answer = Read-Host 'Gõ T rồi Enter để tắt máy chủ; chỉ Enter để đóng cửa sổ (máy chủ vẫn chạy)'
     if ($answer -eq 'T') { cmd /c 'docker compose stop' }
 } catch {
