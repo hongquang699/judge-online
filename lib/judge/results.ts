@@ -1,8 +1,9 @@
 // Ghi kết quả từ worker vào DB. Worker giao ít nhất một lần nên kết quả có thể đến trùng: bản cuối đầu tiên thắng.
 import { db } from '../db.ts';
-import { loadProblem } from '../problems.ts';
+import { loadProblem } from '../problems/load.ts';
 import { bundle } from './bundle.ts';
-import { scoreOf, type TestResult } from '../score.ts';
+import { scoreOf } from '../score/total.ts';
+import type { TestResult } from '../score/results.ts';
 
 export type WorkerResult = { id: number; run?: number; verdict: string; detail?: string; timeMs?: number; memoryKb?: number; tests?: TestResult[]; machine?: string; rev?: string };
 

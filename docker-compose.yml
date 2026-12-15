@@ -10,7 +10,7 @@ services:
   web:
     build: .
     restart: unless-stopped
-    ports: ["3000:3000"]
+    ports: ["${WEB_PORT:-3000}:3000"]   # đổi cổng ngoài: WEB_PORT=3001 docker compose up -d
     environment:
       REDIS_URL: redis://redis:6379
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}   # may-chu.ps1 tạo trong .env; trống thì không có quản trị viên
@@ -36,7 +36,7 @@ services:
     environment:
       REDIS_ADDR: redis:6379
       MACHINE: ${COMPUTERNAME:-may-chu}
-      WORKERS: "4"                      # số bài nhận cùng lúc
+      WORKERS: ${WORKERS:-4}            # số bài nhận cùng lúc; máy nhiều nhân thì tăng cùng SLOTS trong .env
       SLOTS: ${SLOTS:-4}                # số chương trình chạy cùng lúc; kỳ thi cần đo giờ chặt thì đặt 1
     volumes:
       - ./problems:/problems:ro

@@ -1,8 +1,9 @@
 import type { Submission, User } from '@/lib/db';
 import { fmtMemory, fmtScore, isPending } from '@/lib/format';
-import type { Problem } from '@/lib/problems';
-import { groupResults, parseTests } from '@/lib/score';
-import { Verdict } from './ui';
+import type { Problem } from '@/lib/problems/types';
+import { groupResults } from '@/lib/score/groups';
+import { parseTests } from '@/lib/score/results';
+import { Verdict } from './Verdict';
 
 /** Điểm, kết quả từng câu, chi tiết và code của một bài nộp. */
 export function SubmissionDetail({ s, user, problem }: { s: Submission; user: User; problem?: Problem | null }) {
@@ -17,42 +18,42 @@ export function SubmissionDetail({ s, user, problem }: { s: Submission; user: Us
   return (
     <>
       {isPending(s.verdict) ? null : (
-        <p className="score">
-          {tests ? <>Đúng <strong>{passed}</strong>, sai <strong>{tests.length - passed}</strong> trên {tests.length} câu · </> : null}
+        <p className="result">
+          <Verdict v={s.verdict} /> · {tests ? <>Đúng <strong>{passed}</strong>, sai <strong>{tests.length - passed}</strong> trên {tests.length} câu · </> : null}
           Điểm <strong>{fmtScore(s.score)}</strong>{problem ? ` / ${fmtScore(problem.points)}` : null}
         </p>
       )}
       {groups.length ? (
         <>
           <h2>Từng nhóm</h2>
-          <table>
-            <thead><tr><th>Nhóm</th><th>Câu đúng</th><th>Điểm</th></tr></thead>
+          <div className="scroll"><table>
+            <thead><tr><th>Nhóm</th><th className="n">Câu đúng</th><th className="n">Điểm</th></tr></thead>
             <tbody>
               {groups.map((g, i) => (
-                <tr key={i}><td>{i + 1}</td><td>{g.passed}/{g.total}</td><td><span className={`v ${g.got ? 'ok' : 'bad'}`}>{fmtScore(g.got)}</span> / {fmtScore(g.points)}</td></tr>
+                <tr key={i}><td>{i + 1}</td><td className="n">{g.passed}/{g.total}</td><td className="n"><span className={`v ${g.got ? 'ok' : 'bad'}`}>{fmtScore(g.got)}</span> / {fmtScore(g.points)}</td></tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         </>
       ) : null}
       {tests ? (
         <>
           <h2>Từng câu</h2>
-          <table>
-            <thead><tr><th>Câu</th><th>Kết quả</th><th>Thời gian</th><th>Bộ nhớ</th></tr></thead>
+          <div className="scroll"><table>
+            <thead><tr><th>Câu</th><th>Kết quả</th><th className="n">Thời gian</th><th className="n">Bộ nhớ</th></tr></thead>
             <tbody>
               {tests.map((t, i) => (
-                <tr key={t.name}><td>{i + 1}</td><td><Verdict v={t.verdict} /></td><td>{t.timeMs} ms</td><td>{fmtMemory(t.memoryKb)}</td></tr>
+                <tr key={t.name}><td>{i + 1}</td><td><Verdict v={t.verdict} /></td><td className="n">{t.timeMs} ms</td><td className="n">{fmtMemory(t.memoryKb)}</td></tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         </>
       ) : null}
       {own ? (
         <>
-          {detail ? <><h2>Chi tiết</h2><pre>{detail}</pre></> : null}
+          {detail ? <><h2>Chi tiết</h2><pre tabIndex={0}>{detail}</pre></> : null}
           {user.is_admin && s.machine ? <p className="muted">Máy chấm: {s.machine}</p> : null}
-          <h2>Code</h2><pre>{s.code}</pre>
+          <h2>Code</h2><pre tabIndex={0}>{s.code}</pre>
         </>
       ) : <p className="muted">Chỉ người nộp mới xem được chi tiết và code.</p>}
     </>

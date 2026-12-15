@@ -3,7 +3,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { PROBLEMS_DIR } from '../config.ts';
-import { PROBLEM_ID } from '../problems.ts';
+import { PROBLEM_ID } from '../problems/types.ts';
 
 const MAGIC = Buffer.from('JB1\n');
 const MAX = 400 << 20; // Redis nhận tối đa 512 MB một giá trị

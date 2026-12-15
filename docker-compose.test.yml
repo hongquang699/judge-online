@@ -5,6 +5,7 @@ services:
     ports: ["127.0.0.1:6390:6379"]
   worker:
     environment:
+      WORKERS: 4
       SLOTS: ${TEST_SLOTS:-4}
     volumes: !override
       - ./tests/docker/problems:/problems:ro

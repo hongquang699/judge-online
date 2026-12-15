@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
-import { ProblemForm, adminGate } from '@/components/admin';
-import { ErrorNote } from '@/components/ui';
+import { ProblemForm } from '@/components/ProblemForm';
+import { adminGate } from '@/components/adminGate';
+import { ErrorNote } from '@/components/ErrorNote';
 
 export const metadata: Metadata = { title: 'Tạo bài mới' };
 
@@ -9,7 +10,7 @@ export default async function NewProblemPage({ searchParams }: PageProps<'/admin
   if (denied) return denied;
   return (
     <>
-      <h1>Tạo bài mới</h1>
+      <div className="head"><h1>Tạo bài mới</h1></div>
       <ErrorNote error={(await searchParams).error} />
       <ProblemForm />
     </>

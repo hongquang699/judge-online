@@ -1,7 +1,20 @@
 //! Sinh test: với mỗi dòng tham số, chạy gen.py (do admin hoặc AI viết) trong sandbox ra input, rồi lời giải mẫu ra output.
 //! Web gửi job {"kind":"gen",...} vào judge:jobs (lib/judge/remote.ts); kết quả ghi vào khóa judge:gen:<token>, hết hạn sau 1 giờ.
 
-use super::*;
+use crate::compile::compile_box;
+use crate::files::{find_named, read_limited, remove_named, truncate, MSG_MAX, OUTPUT_MAX};
+use crate::lane::open_lane;
+use crate::languages::{lang, JAVA_EXTRA_MB};
+use crate::queue;
+use crate::report::Busy;
+use crate::sandbox::{failed, run_box, Opts};
+use crate::slots::Turn;
+use serde::{Deserialize, Serialize};
+use std::collections::HashMap;
+use std::fs;
+use std::os::unix::fs::PermissionsExt;
+use std::panic::{catch_unwind, AssertUnwindSafe};
+use std::path::PathBuf;
 
 /// Job sinh test (web gửi lên judge:jobs với "kind":"gen"): với mỗi dòng tham số, chạy gen.py ra input rồi lời giải mẫu ra output.
 #[derive(Deserialize)]

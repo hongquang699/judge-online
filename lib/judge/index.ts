@@ -3,7 +3,7 @@
 import { REDIS_URL } from '../config.ts';
 import type { Submission } from '../db.ts';
 import type { GenJob, GenResult } from '../testgen/setup.ts';
-import type { Machine } from './remote.ts';
+import type { Machine } from './machines.ts';
 
 type GenState = GenResult | 'pending' | null; // null: không có (hết hạn sau 1 giờ hoặc máy chủ đã khởi động lại)
 type State = {
@@ -19,7 +19,7 @@ export function ensureJudge(): Promise<void> {
       const { connect } = await import('./remote.ts');
       ({ dispatch: state.dispatch, machines: state.machines, gen: state.gen, genResult: state.genResult } = await connect(REDIS_URL));
     } else {
-      const { pump } = await import('./local.ts');
+      const { pump } = await import('./local-queue.ts');
       const { generate } = await import('../testgen/local.ts');
       state.dispatch = () => void pump();
       const results = new Map<string, GenResult | 'pending'>(); // chỉ chế độ dev: vài lần sinh test, không cần dọn

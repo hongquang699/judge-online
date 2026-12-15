@@ -564,7 +564,7 @@ test('web gửi gói đề, kết quả ghi tên máy chấm', { timeout: 60_000
 
 // Lệnh thật của worker, đọc từ mã nguồn để test không lệch cờ.
 const workerCmd = (name: string) => {
-  const list = fs.readFileSync('worker/src/main.rs', 'utf8').match(new RegExp(`const ${name}:.*&\\[(.*)\\];`))![1];
+  const list = fs.readFileSync('worker/src/languages.rs', 'utf8').match(new RegExp(`const ${name}:.*&\\[(.*)\\];`))![1];
   return (JSON.parse(`[${list}]`) as string[]).join(' ');
 };
 const CXX = workerCmd('CPP_COMPILE').replace(' -o main main.cpp', '');
